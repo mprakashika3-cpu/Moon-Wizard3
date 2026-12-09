@@ -21,13 +21,15 @@
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
             this.input = MoonWizard.InputManager ? new MoonWizard.InputManager() : null;
+            this.particles = MoonWizard.ParticleSystem ? new MoonWizard.ParticleSystem() : null;
             this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.platforms = MoonWizard.Platform
                 ? [
-                      new MoonWizard.Platform({ x: 0, y: 600, w: 1200, h: 75, type: 'solid' }),
-                      new MoonWizard.Platform({ x: 320, y: 520, w: 160, h: 22, type: 'solid' }),
-                      new MoonWizard.Platform({ x: 560, y: 450, w: 180, h: 22, type: 'solid' })
+                      new MoonWizard.Platform({ x: 0, y: 600, w: 380, h: 75, type: 'solid' }),
+                      new MoonWizard.Platform({ x: 430, y: 540, w: 150, h: 22, type: 'hidden' }),
+                      new MoonWizard.Platform({ x: 640, y: 470, w: 160, h: 22, type: 'hidden' }),
+                      new MoonWizard.Platform({ x: 860, y: 540, w: 340, h: 135, type: 'solid' })
                   ]
                 : [];
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
@@ -81,7 +83,13 @@
             }
             if (this.wizard && this.state === 'PLAYING' && this.input) {
                 if (this.input.wasMoonlightPressed() && this.moonlight) {
-                    this.moonlight.toggle();
+                    const prev = this.moonlight.active;
+                    const toggled = this.moonlight.toggle();
+                    if (toggled && !prev && this.moonlight.active && this.particles) {
+                        for (const p of this.platforms) {
+                            if (p.type === 'hidden') this.particles.emitPlatformReveal(p);
+                        }
+                    }
                 }
                 if (this.moonlight) {
                     this.moonlight.update(dt, 0);
@@ -92,7 +100,7 @@
                 }
                 const moveDir = this.input.getMoveDirection();
                 const jumpPressed = this.input.wasJumpPressed();
-                this.wizard.updatePhysics(
+                const events = this.wizard.updatePhysics(
                     dt,
                     moveDir,
                     jumpPressed,
@@ -100,6 +108,12 @@
                     this.width,
                     moonOn
                 );
+                if (this.particles) {
+                    if (events && (events.jumped || events.landed)) {
+                        this.particles.emitStepDust(this.wizard.x + this.wizard.w * 0.5, this.wizard.y + this.wizard.h);
+                    }
+                    this.particles.update(dt);
+                }
                 if (this.ui) {
                     this.ui.updateMoonlightHUD(this.moonlight);
                 }
@@ -125,6 +139,9 @@
                 }
                 for (const p of this.platforms) {
                     p.render(ctx, 0, moonOn, this.elapsed);
+                }
+                if (this.particles) {
+                    this.particles.render(ctx, 0);
                 }
                 if (this.wizard) {
                     this.wizard.render(ctx, 0, moonOn);

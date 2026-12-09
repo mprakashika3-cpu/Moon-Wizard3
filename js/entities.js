@@ -107,17 +107,19 @@
         renderHidden(ctx, screenX, moonlightActive, elapsed) {
             ctx.save();
             const shimmer = 0.85 + 0.15 * Math.sin(elapsed * 4 + this.x * 0.03);
-            if (moonlightActive) {
-                ctx.globalAlpha = this.revealAlpha * shimmer;
+            if (moonlightActive || this.revealAlpha > 0.25) {
+                const strength = moonlightActive ? this.revealAlpha * shimmer : this.revealAlpha * 0.7;
+                ctx.globalAlpha = strength;
                 ctx.shadowColor = '#6de6ff';
-                ctx.shadowBlur = 18;
+                ctx.shadowBlur = 18 * this.revealAlpha;
+                const expand = (1 - this.revealAlpha) * 6;
                 const grad = ctx.createLinearGradient(screenX, this.y, screenX + this.w, this.y + this.h);
-                grad.addColorStop(0, 'rgba(109, 230, 255, 0.85)');
-                grad.addColorStop(0.5, 'rgba(166, 134, 255, 0.85)');
-                grad.addColorStop(1, 'rgba(109, 230, 255, 0.85)');
+                grad.addColorStop(0, 'rgba(109, 230, 255, 0.88)');
+                grad.addColorStop(0.5, 'rgba(166, 134, 255, 0.88)');
+                grad.addColorStop(1, 'rgba(109, 230, 255, 0.88)');
                 ctx.fillStyle = grad;
                 ctx.beginPath();
-                ctx.roundRect(screenX, this.y, this.w, this.h, 7);
+                ctx.roundRect(screenX + expand, this.y, Math.max(8, this.w - expand * 2), this.h, 7);
                 ctx.fill();
 
                 ctx.strokeStyle = '#e6fbff';
@@ -126,13 +128,15 @@
 
                 // Lunar runes along platform
                 ctx.shadowBlur = 0;
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-                for (let rx = screenX + 16; rx < screenX + this.w - 12; rx += 26) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                for (let rx = screenX + 18; rx < screenX + this.w - 14; rx += 26) {
+                    const pulse = 1.6 + 0.9 * Math.sin(elapsed * 5 + rx * 0.1);
                     ctx.beginPath();
-                    ctx.arc(rx, this.y + this.h * 0.5, 2.2, 0, Math.PI * 2);
+                    ctx.arc(rx, this.y + this.h * 0.5, pulse, 0, Math.PI * 2);
                     ctx.fill();
                 }
-            } else {
+            }
+            if (!moonlightActive) {
                 // Faint ghostly dotted outline hinting a hidden moon platform exists
                 ctx.globalAlpha = 0.28 + 0.08 * Math.sin(elapsed * 2.5 + this.x * 0.02);
                 ctx.strokeStyle = '#7adfff';
