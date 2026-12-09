@@ -37,6 +37,84 @@
             this.invulnTimer = 0;
         }
 
+        updatePhysics(dt, moveDir, jumpPressed, platforms, worldWidth, moonlightActive) {
+            const cfg = MoonWizard.CONFIG;
+
+            this.applyHorizontalInput(dt, moveDir);
+
+            // Coyote time & jump buffer
+            if (this.grounded) {
+                this.coyoteTimer = cfg.COYOTE_TIME;
+            } else {
+                this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+            }
+
+            if (jumpPressed) {
+                this.jumpBufferTimer = cfg.JUMP_BUFFER;
+            } else {
+                this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+            }
+
+            let jumped = false;
+            if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+                this.vy = cfg.JUMP_FORCE;
+                this.grounded = false;
+                this.coyoteTimer = 0;
+                this.jumpBufferTimer = 0;
+                jumped = true;
+            }
+
+            // Gravity
+            this.vy = Math.min(cfg.MAX_FALL_SPEED, this.vy + cfg.GRAVITY * dt);
+
+            // Horizontal move & collision
+            this.x += this.vx * dt;
+            if (this.x < 0) {
+                this.x = 0;
+                this.vx = 0;
+            } else if (this.x + this.w > worldWidth) {
+                this.x = worldWidth - this.w;
+                this.vx = 0;
+            }
+
+            for (const p of platforms) {
+                if (!p.isSolid(moonlightActive)) continue;
+                if (MoonWizard.UTILS.aabbIntersects(this, p)) {
+                    if (this.vx > 0) {
+                        this.x = p.x - this.w;
+                        this.vx = 0;
+                    } else if (this.vx < 0) {
+                        this.x = p.x + p.w;
+                        this.vx = 0;
+                    }
+                }
+            }
+
+            // Vertical move & collision
+            const wasGrounded = this.grounded;
+            this.grounded = false;
+            this.y += this.vy * dt;
+
+            for (const p of platforms) {
+                if (!p.isSolid(moonlightActive)) continue;
+                if (MoonWizard.UTILS.aabbIntersects(this, p)) {
+                    if (this.vy > 0) {
+                        this.y = p.y - this.h;
+                        this.vy = 0;
+                        this.grounded = true;
+                        if (p.triggerStep) p.triggerStep();
+                    } else if (this.vy < 0) {
+                        this.y = p.y + p.h;
+                        this.vy = 0;
+                    }
+                }
+            }
+
+            const landed = !wasGrounded && this.grounded;
+            this.updateAnimation(dt, moonlightActive);
+            return { jumped, landed };
+        }
+
         updateAnimation(dt, moonlightActive) {
             this.animTime += dt;
             if (this.invulnTimer > 0) {

@@ -22,6 +22,13 @@
                 : null;
             this.input = MoonWizard.InputManager ? new MoonWizard.InputManager() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
+            this.platforms = MoonWizard.Platform
+                ? [
+                      new MoonWizard.Platform({ x: 0, y: 600, w: 1200, h: 75, type: 'solid' }),
+                      new MoonWizard.Platform({ x: 320, y: 520, w: 160, h: 22, type: 'solid' }),
+                      new MoonWizard.Platform({ x: 560, y: 450, w: 180, h: 22, type: 'solid' })
+                  ]
+                : [];
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
 
@@ -73,13 +80,15 @@
             }
             if (this.wizard && this.state === 'PLAYING' && this.input) {
                 const moveDir = this.input.getMoveDirection();
-                this.wizard.applyHorizontalInput(dt, moveDir);
-                this.wizard.x = MoonWizard.UTILS.clamp(
-                    this.wizard.x + this.wizard.vx * dt,
-                    0,
-                    this.width - this.wizard.w
+                const jumpPressed = this.input.wasJumpPressed();
+                this.wizard.updatePhysics(
+                    dt,
+                    moveDir,
+                    jumpPressed,
+                    this.platforms,
+                    this.width,
+                    false
                 );
-                this.wizard.updateAnimation(dt, false);
             }
             if (this.input) {
                 this.input.endFrame();
@@ -95,8 +104,13 @@
                     eclipseFactor: 0
                 });
             }
-            if (this.wizard && this.state === 'PLAYING') {
-                this.wizard.render(ctx, 0, false);
+            if (this.state === 'PLAYING') {
+                for (const p of this.platforms) {
+                    p.render(ctx, 0, false, this.elapsed);
+                }
+                if (this.wizard) {
+                    this.wizard.render(ctx, 0, false);
+                }
             }
         }
     }

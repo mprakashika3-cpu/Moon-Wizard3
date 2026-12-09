@@ -1,0 +1,176 @@
+/**
+ * Moon Wizard - World Platforms, Obstacles, Collectibles, Checkpoints, Portal, and Guardian
+ */
+(function (global) {
+    'use strict';
+
+    const MoonWizard = (global.MoonWizard = global.MoonWizard || {});
+
+    class Platform {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.w = config.w;
+            this.h = config.h || 22;
+            this.type = config.type || 'solid'; // 'solid' | 'hidden' | 'disappearing'
+            this.style = config.style || 'stone'; // 'stone' | 'temple' | 'obsidian'
+            this.revealAlpha = this.type === 'hidden' ? 0 : 1;
+
+            // Disappearing platform state
+            this.crumbleDelay = config.crumbleDelay || 0.75;
+            this.respawnDelay = config.respawnDelay || 2.8;
+            this.state = 'intact'; // 'intact' | 'shaking' | 'gone'
+            this.timer = 0;
+        }
+
+        isSolid(moonlightActive) {
+            if (this.type === 'solid') return true;
+            if (this.type === 'hidden') return moonlightActive;
+            if (this.type === 'disappearing') return this.state !== 'gone';
+            return true;
+        }
+
+        triggerStep() {
+            if (this.type === 'disappearing' && this.state === 'intact') {
+                this.state = 'shaking';
+                this.timer = this.crumbleDelay;
+            }
+        }
+
+        update(dt, moonlightActive) {
+            if (this.type === 'hidden') {
+                const target = moonlightActive ? 1 : 0.14;
+                this.revealAlpha = MoonWizard.UTILS.lerp(this.revealAlpha, target, Math.min(1, dt * 10));
+            } else if (this.type === 'disappearing') {
+                if (this.state === 'shaking') {
+                    this.timer -= dt;
+                    if (this.timer <= 0) {
+                        this.state = 'gone';
+                        this.timer = this.respawnDelay;
+                    }
+                } else if (this.state === 'gone') {
+                    this.timer -= dt;
+                    if (this.timer <= 0) {
+                        this.state = 'intact';
+                    }
+                }
+            }
+        }
+
+        render(ctx, cameraX, moonlightActive, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX + this.w < -60 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 60) return;
+
+            if (this.type === 'hidden') {
+                this.renderHidden(ctx, screenX, moonlightActive, elapsed);
+                return;
+            }
+            if (this.type === 'disappearing') {
+                this.renderDisappearing(ctx, screenX, elapsed);
+                return;
+            }
+
+            // Solid platform
+            ctx.save();
+            const grad = ctx.createLinearGradient(screenX, this.y, screenX, this.y + this.h);
+            if (this.style === 'temple') {
+                grad.addColorStop(0, '#4d3a8a');
+                grad.addColorStop(1, '#24184a');
+            } else if (this.style === 'obsidian') {
+                grad.addColorStop(0, '#2c264a');
+                grad.addColorStop(1, '#120e24');
+            } else {
+                grad.addColorStop(0, '#39326b');
+                grad.addColorStop(1, '#1c173d');
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(screenX, this.y, this.w, this.h, 6);
+            ctx.fill();
+
+            // Glowing arcane top rim
+            ctx.fillStyle = this.style === 'temple' ? '#ffd86b' : '#7b68d8';
+            ctx.fillRect(screenX + 4, this.y, Math.max(0, this.w - 8), 3);
+
+            // Subtle stone brick seams
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 1;
+            for (let bx = screenX + 32; bx < screenX + this.w - 10; bx += 32) {
+                ctx.beginPath();
+                ctx.moveTo(bx, this.y + 4);
+                ctx.lineTo(bx, this.y + this.h - 3);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        renderHidden(ctx, screenX, moonlightActive, elapsed) {
+            ctx.save();
+            const shimmer = 0.85 + 0.15 * Math.sin(elapsed * 4 + this.x * 0.03);
+            if (moonlightActive) {
+                ctx.globalAlpha = this.revealAlpha * shimmer;
+                ctx.shadowColor = '#6de6ff';
+                ctx.shadowBlur = 18;
+                const grad = ctx.createLinearGradient(screenX, this.y, screenX + this.w, this.y + this.h);
+                grad.addColorStop(0, 'rgba(109, 230, 255, 0.85)');
+                grad.addColorStop(0.5, 'rgba(166, 134, 255, 0.85)');
+                grad.addColorStop(1, 'rgba(109, 230, 255, 0.85)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(screenX, this.y, this.w, this.h, 7);
+                ctx.fill();
+
+                ctx.strokeStyle = '#e6fbff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Lunar runes along platform
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                for (let rx = screenX + 16; rx < screenX + this.w - 12; rx += 26) {
+                    ctx.beginPath();
+                    ctx.arc(rx, this.y + this.h * 0.5, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Faint ghostly dotted outline hinting a hidden moon platform exists
+                ctx.globalAlpha = 0.28 + 0.08 * Math.sin(elapsed * 2.5 + this.x * 0.02);
+                ctx.strokeStyle = '#7adfff';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.roundRect(screenX, this.y, this.w, this.h, 6);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        renderDisappearing(ctx, screenX, elapsed) {
+            if (this.state === 'gone') {
+                ctx.save();
+                ctx.globalAlpha = 0.2;
+                ctx.strokeStyle = '#ffd86b';
+                ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.roundRect(screenX, this.y, this.w, this.h, 6);
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+            const shakeX = this.state === 'shaking' ? Math.sin(elapsed * 55) * 3 : 0;
+            const shakeY = this.state === 'shaking' ? Math.cos(elapsed * 45) * 1.5 : 0;
+            ctx.save();
+            ctx.globalAlpha = this.state === 'shaking' ? 0.72 : 0.95;
+            ctx.fillStyle = this.state === 'shaking' ? '#8f589e' : '#58428f';
+            ctx.beginPath();
+            ctx.roundRect(screenX + shakeX, this.y + shakeY, this.w, this.h, 6);
+            ctx.fill();
+            ctx.strokeStyle = this.state === 'shaking' ? '#ff93b4' : '#ffd86b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    MoonWizard.Platform = Platform;
+})(window);
