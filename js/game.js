@@ -16,7 +16,9 @@
             this.elapsed = 0;
             this.running = false;
             this.state = 'MENU';
-            this.saveData = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {} };
+            this.saveData = this.loadSaveData();
+            this.transitionAlpha = 0;
+            this.victoryBurstTimer = 0;
             this.background = MoonWizard.BackgroundRenderer
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
@@ -42,6 +44,30 @@
             this.currentLevel = null;
             this.cameraX = 0;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
+        }
+
+        loadSaveData() {
+            const fallback = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {} };
+            try {
+                const raw = global.localStorage.getItem(MoonWizard.CONFIG.STORAGE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return {
+                    unlockedLevel: MoonWizard.UTILS.clamp(Number(parsed.unlockedLevel) || 1, 1, 6),
+                    bestTotalScore: Number(parsed.bestTotalScore) || 0,
+                    levelScores: parsed.levelScores && typeof parsed.levelScores === 'object' ? parsed.levelScores : {}
+                };
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        persistSaveData() {
+            try {
+                global.localStorage.setItem(MoonWizard.CONFIG.STORAGE_KEY, JSON.stringify(this.saveData));
+            } catch (_) {
+                // Ignore storage errors in restricted browsing modes
+            }
         }
 
         start() {
@@ -92,15 +118,23 @@
                 this.particles.clear();
             }
             this.cameraX = 0;
+            this.transitionAlpha = 1;
             this.state = 'PLAYING';
             if (this.ui) {
                 this.ui.clearOverlay();
                 this.ui.showHUD(true);
                 if (this.ui.hudLevel) this.ui.hudLevel.textContent = `${levelData.id} / 6`;
                 if (this.ui.hudLevelName) this.ui.hudLevelName.textContent = levelData.name;
-                if (this.ui.hudCrystals) {
-                    this.ui.hudCrystals.textContent = `0 / ${this.crystals.length}`;
-                }
+                this.ui.updateMoonlightHUD(this.moonlight);
+                this.ui.updateStatsHUD({
+                    lives: this.lives,
+                    maxLives: MoonWizard.CONFIG.MAX_LIVES,
+                    score: this.totalRunScore + this.levelScore,
+                    crystals: this.crystalsCollected,
+                    totalCrystals: this.crystals.length,
+                    elapsed: this.levelTimer
+                });
+                if (this.ui.hudEclipseBanner) this.ui.hudEclipseBanner.classList.add('hidden');
             }
         }
 
@@ -133,6 +167,7 @@
             this.lives = Math.max(0, this.lives - 1);
             if (this.lives <= 0) {
                 this.state = 'GAME_OVER';
+                if (this.input) this.input.clearAll();
                 if (this.ui) {
                     this.ui.updateStatsHUD({
                         lives: 0,
@@ -141,6 +176,12 @@
                         crystals: this.crystalsCollected,
                         totalCrystals: this.crystals.length,
                         elapsed: this.levelTimer
+                    });
+                    this.ui.showGameOver(this.currentLevel, {
+                        elapsed: this.levelTimer,
+                        crystals: this.crystalsCollected,
+                        totalCrystals: this.crystals.length,
+                        score: this.totalRunScore + this.levelScore
                     });
                 }
                 return;
@@ -168,8 +209,47 @@
             );
         }
 
+        completeCurrentLevel() {
+            if (!this.currentLevel) return;
+            const timeBonus = Math.max(0, Math.round(300 - this.levelTimer * 3));
+            const lifeBonus = this.lives * 100;
+            const levelTotal = this.levelScore + MoonWizard.CONFIG.LEVEL_CLEAR_BONUS + timeBonus + lifeBonus;
+            this.totalRunScore += levelTotal;
+
+            const prevBest = this.saveData.levelScores[this.currentLevel.id] || 0;
+            if (levelTotal > prevBest) {
+                this.saveData.levelScores[this.currentLevel.id] = levelTotal;
+            }
+            if (this.currentLevel.id < 6 && this.saveData.unlockedLevel < this.currentLevel.id + 1) {
+                this.saveData.unlockedLevel = this.currentLevel.id + 1;
+            }
+            if (this.totalRunScore > this.saveData.bestTotalScore) {
+                this.saveData.bestTotalScore = this.totalRunScore;
+            }
+            this.persistSaveData();
+            if (this.input) this.input.clearAll();
+
+            const summary = {
+                elapsed: this.levelTimer,
+                crystals: this.crystalsCollected,
+                totalCrystals: this.crystals.length,
+                levelTotal,
+                totalRunScore: this.totalRunScore
+            };
+
+            if (this.currentLevel.id >= 6) {
+                this.state = 'VICTORY';
+                this.victoryBurstTimer = 0;
+                if (this.ui) this.ui.showFinalVictory(summary);
+            } else {
+                this.state = 'LEVEL_COMPLETE';
+                if (this.ui) this.ui.showLevelComplete(this.currentLevel, summary);
+            }
+        }
+
         returnToMenu() {
             this.state = 'MENU';
+            if (this.input) this.input.clearAll();
             if (this.ui) {
                 this.ui.showMainMenu(this.saveData);
             }
@@ -189,8 +269,24 @@
 
         update(dt) {
             this.elapsed += dt;
+            if (this.transitionAlpha > 0) {
+                this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.2);
+            }
             if (this.background) {
                 this.background.update(dt);
+            }
+
+            if (this.state === 'VICTORY' && this.particles) {
+                this.victoryBurstTimer -= dt;
+                if (this.victoryBurstTimer <= 0) {
+                    this.victoryBurstTimer = 0.45;
+                    const fx = this.cameraX + 140 + Math.random() * (this.width - 280);
+                    const fy = 110 + Math.random() * 240;
+                    const palette = ['#6de6ff', '#ffd86b', '#c6a6ff', '#ff80b5'];
+                    const color = palette[Math.floor(Math.random() * palette.length)];
+                    this.particles.emitBurst(fx, fy, color, 26, 200, 1.0);
+                }
+                this.particles.update(dt);
             }
 
             if (this.input) {
@@ -355,7 +451,7 @@
                 // Check portal reach (unlocked unless guardian still holds seals)
                 const portalOpen = !this.guardian || this.guardian.defeated;
                 if (portalOpen && this.portal && MoonWizard.UTILS.aabbIntersects(this.wizard, this.portal)) {
-                    this.returnToMenu();
+                    this.completeCurrentLevel();
                 }
 
                 if (this.particles) {
@@ -393,7 +489,7 @@
                     eclipseFactor
                 });
             }
-            if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'LEVEL_COMPLETE' || this.state === 'GAME_OVER') {
+            if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'LEVEL_COMPLETE' || this.state === 'GAME_OVER' || this.state === 'VICTORY') {
                 if (this.moonlight) {
                     this.moonlight.renderWave(ctx, this.wizard, this.cameraX);
                 }
@@ -424,9 +520,16 @@
                 if (this.particles) {
                     this.particles.render(ctx, this.cameraX);
                 }
-                if (this.wizard) {
+                if (this.wizard && this.state !== 'GAME_OVER') {
                     this.wizard.render(ctx, this.cameraX, moonOn);
                 }
+            }
+
+            if (this.transitionAlpha > 0) {
+                ctx.save();
+                ctx.fillStyle = `rgba(6, 5, 20, ${this.transitionAlpha})`;
+                ctx.fillRect(0, 0, this.width, this.height);
+                ctx.restore();
             }
         }
     }

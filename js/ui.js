@@ -271,6 +271,111 @@
                 this.game.returnToMenu();
             });
         }
+
+        showLevelComplete(levelData, summary) {
+            this.renderOverlay(`
+                <section class="menu-card modal-card" role="dialog" aria-label="Level Complete">
+                    <div class="menu-emblem">✦ TRIAL COMPLETE ✦</div>
+                    <h2 class="modal-title">${levelData.name} Cleared!</h2>
+                    <p class="menu-subtitle">The Astral Portal resonates with your lunar mastery.</p>
+
+                    <div class="modal-stats">
+                        <div class="stat-box"><span>Time</span><strong>${MoonWizard.UTILS.formatTime(summary.elapsed)}</strong></div>
+                        <div class="stat-box"><span>Crystals</span><strong>${summary.crystals} / ${summary.totalCrystals}</strong></div>
+                        <div class="stat-box"><span>Level Score</span><strong>+${summary.levelTotal}</strong></div>
+                    </div>
+
+                    <div class="menu-actions">
+                        <button id="btn-next-level" class="btn-primary" type="button">Next Level →</button>
+                        <button id="btn-replay-level" class="btn-secondary" type="button">Replay</button>
+                        <button id="btn-complete-menu" class="btn-ghost" type="button">Main Menu</button>
+                    </div>
+                </section>
+            `);
+
+            document.getElementById('btn-next-level')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.startLevel(levelData.id + 1);
+            });
+            document.getElementById('btn-replay-level')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.restartLevel();
+            });
+            document.getElementById('btn-complete-menu')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.returnToMenu();
+            });
+        }
+
+        showGameOver(levelData, stats) {
+            this.renderOverlay(`
+                <section class="menu-card modal-card" role="dialog" aria-label="Game Over">
+                    <div class="menu-emblem" style="color: #ff567e;">☾ SHADOW FALLS ☽</div>
+                    <h2 class="modal-title">Game Over</h2>
+                    <p class="menu-subtitle">The shadows claimed the Moon Wizard in <strong>${levelData ? levelData.name : 'the trial'}</strong>. Rise again!</p>
+
+                    <div class="modal-stats">
+                        <div class="stat-box"><span>Time</span><strong>${MoonWizard.UTILS.formatTime(stats.elapsed)}</strong></div>
+                        <div class="stat-box"><span>Crystals</span><strong>${stats.crystals} / ${stats.totalCrystals}</strong></div>
+                        <div class="stat-box"><span>Score</span><strong>${stats.score}</strong></div>
+                    </div>
+
+                    <div class="menu-actions">
+                        <button id="btn-retry-level" class="btn-primary" type="button">Retry Level (R)</button>
+                        <button id="btn-gameover-levels" class="btn-secondary" type="button">Level Select</button>
+                        <button id="btn-gameover-menu" class="btn-ghost" type="button">Main Menu</button>
+                    </div>
+                </section>
+            `);
+
+            document.getElementById('btn-retry-level')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.restartLevel();
+            });
+            document.getElementById('btn-gameover-levels')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.showLevelSelect(this.game.saveData);
+            });
+            document.getElementById('btn-gameover-menu')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.returnToMenu();
+            });
+        }
+
+        showFinalVictory(summary) {
+            this.renderOverlay(`
+                <section class="menu-card modal-card victory-card" role="dialog" aria-label="Final Victory">
+                    <div class="menu-emblem" style="color: #ffd86b;">☾ ✦ ARCHMAGE OF THE MOON ✦ ☽</div>
+                    <h2 class="modal-title">Victory! All 6 Trials Complete</h2>
+                    <p class="menu-subtitle">You shattered the Lunar Guardian's seals and restored eternal starlight across the realm.</p>
+
+                    <div class="modal-stats">
+                        <div class="stat-box"><span>Final Time</span><strong>${MoonWizard.UTILS.formatTime(summary.elapsed)}</strong></div>
+                        <div class="stat-box"><span>Crystals</span><strong>${summary.crystals} / ${summary.totalCrystals}</strong></div>
+                        <div class="stat-box"><span>Total Score</span><strong style="color: #ffd86b;">${summary.totalRunScore}</strong></div>
+                    </div>
+
+                    <div class="menu-actions">
+                        <button id="btn-play-again" class="btn-primary" type="button">Play Again (Level 1)</button>
+                        <button id="btn-victory-levels" class="btn-secondary" type="button">Level Select</button>
+                        <button id="btn-victory-menu" class="btn-ghost" type="button">Main Menu</button>
+                    </div>
+                </section>
+            `);
+
+            document.getElementById('btn-play-again')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.startNewRun();
+            });
+            document.getElementById('btn-victory-levels')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.showLevelSelect(this.game.saveData);
+            });
+            document.getElementById('btn-victory-menu')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.returnToMenu();
+            });
+        }
     }
 
     MoonWizard.UIManager = UIManager;
