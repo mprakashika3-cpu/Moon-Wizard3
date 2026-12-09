@@ -231,6 +231,46 @@
                 });
             });
         }
+
+        showPauseMenu(levelData, stats) {
+            this.renderOverlay(`
+                <section class="menu-card modal-card" role="dialog" aria-label="Game Paused">
+                    <div class="menu-emblem">☾ PAUSED ☽</div>
+                    <h2 class="modal-title">${levelData ? levelData.name : 'Paused'}</h2>
+                    <p class="menu-subtitle">Take a breath beneath the stars. Your progress in this trial is held.</p>
+
+                    <div class="modal-stats">
+                        <div class="stat-box"><span>Time</span><strong>${MoonWizard.UTILS.formatTime(stats.elapsed)}</strong></div>
+                        <div class="stat-box"><span>Score</span><strong>${stats.score}</strong></div>
+                        <div class="stat-box"><span>Crystals</span><strong>${stats.crystals} / ${stats.totalCrystals}</strong></div>
+                    </div>
+
+                    <div class="menu-actions">
+                        <button id="btn-resume-game" class="btn-primary" type="button">Resume (P)</button>
+                        <button id="btn-restart-paused" class="btn-secondary" type="button">Restart Level (R)</button>
+                        <button id="btn-pause-levels" class="btn-secondary" type="button">Level Select</button>
+                        <button id="btn-pause-menu" class="btn-ghost" type="button">Main Menu</button>
+                    </div>
+                </section>
+            `);
+
+            document.getElementById('btn-resume-game')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.togglePause();
+            });
+            document.getElementById('btn-restart-paused')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.restartLevel();
+            });
+            document.getElementById('btn-pause-levels')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.showLevelSelect(this.game.saveData);
+            });
+            document.getElementById('btn-pause-menu')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.returnToMenu();
+            });
+        }
     }
 
     MoonWizard.UIManager = UIManager;

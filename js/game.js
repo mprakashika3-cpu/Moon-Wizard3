@@ -110,6 +110,24 @@
             }
         }
 
+        togglePause() {
+            if (this.state === 'PLAYING') {
+                this.state = 'PAUSED';
+                if (this.input) this.input.clearAll();
+                if (this.ui) {
+                    this.ui.showPauseMenu(this.currentLevel, {
+                        elapsed: this.levelTimer,
+                        score: this.totalRunScore + this.levelScore,
+                        crystals: this.crystalsCollected,
+                        totalCrystals: this.crystals.length
+                    });
+                }
+            } else if (this.state === 'PAUSED') {
+                this.state = 'PLAYING';
+                if (this.ui) this.ui.clearOverlay();
+            }
+        }
+
         respawnPlayer() {
             if (!this.currentLevel || !this.wizard) return;
             this.lives = Math.max(0, this.lives - 1);
@@ -174,7 +192,20 @@
             if (this.background) {
                 this.background.update(dt);
             }
+
+            if (this.input) {
+                if (this.input.wasPausePressed() && (this.state === 'PLAYING' || this.state === 'PAUSED')) {
+                    this.togglePause();
+                }
+                if (this.input.wasRestartPressed() && (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'GAME_OVER')) {
+                    this.restartLevel();
+                    this.input.endFrame();
+                    return;
+                }
+            }
+
             if (this.wizard && this.state === 'PLAYING' && this.input && this.currentLevel) {
+                this.levelTimer += dt;
                 if (this.input.wasMoonlightPressed() && this.moonlight) {
                     const prev = this.moonlight.active;
                     const toggled = this.moonlight.toggle();
@@ -362,7 +393,7 @@
                     eclipseFactor
                 });
             }
-            if (this.state === 'PLAYING') {
+            if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'LEVEL_COMPLETE' || this.state === 'GAME_OVER') {
                 if (this.moonlight) {
                     this.moonlight.renderWave(ctx, this.wizard, this.cameraX);
                 }
