@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Moon Wizard — Fantasy 2D Platformer</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+    <div class="game-shell">
+        <header class="game-header">
+            <div class="brand">
+                <span class="brand-moon" aria-hidden="true">☾</span>
+                <h1>MOON WIZARD</h1>
+                <span class="brand-tag">Lunar Arcane Edition</span>
+            </div>
+            <div class="header-actions">
+                <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">
+                    <span id="mute-icon">🔊</span> Sound
+                </button>
+                <button id="btn-header-menu" class="icon-btn hidden" type="button" title="Main Menu">
+                    Menu
+                </button>
+            </div>
+        </header>
+
+        <main class="stage-wrapper">
+            <div class="canvas-stage" id="canvas-stage">
+                <canvas id="game-canvas" width="1200" height="675"></canvas>
+
+                <!-- In-Game HUD -->
+                <div id="hud" class="hud hidden" aria-live="polite">
+                    <div class="hud-top">
+                        <div class="hud-group hud-left">
+                            <div class="hud-pill level-pill">
+                                <span class="hud-label">LEVEL</span>
+                                <span id="hud-level" class="hud-value">1 / 6</span>
+                            </div>
+                            <div class="hud-pill level-name-pill">
+                                <span id="hud-level-name" class="hud-value">Moonlight Awakening</span>
+                            </div>
+                        </div>
+
+                        <div class="hud-group hud-center">
+                            <div class="energy-box">
+                                <div class="energy-header">
+                                    <span class="hud-label">MOONLIGHT ENERGY</span>
+                                    <span id="hud-moon-state" class="moon-badge off">DORMANT</span>
+                                </div>
+                                <div class="energy-track">
+                                    <div id="hud-energy-fill" class="energy-fill" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hud-group hud-right">
+                            <div class="hud-pill">
+                                <span class="hud-label">LIVES</span>
+                                <span id="hud-lives" class="hud-value lives-value">♥♥♥</span>
+                            </div>
+                            <div class="hud-pill">
+                                <span class="hud-label">CRYSTALS</span>
+                                <span id="hud-crystals" class="hud-value">0 / 0</span>
+                            </div>
+                            <div class="hud-pill">
+                                <span class="hud-label">SCORE</span>
+                                <span id="hud-score" class="hud-value">0</span>
+                            </div>
+                            <div class="hud-pill">
+                                <span class="hud-label">TIME</span>
+                                <span id="hud-timer" class="hud-value">00:00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="hud-eclipse-banner" class="eclipse-banner hidden">
+                        <span class="eclipse-dot"></span>
+                        <span id="hud-eclipse-text">Lunar Eclipse Approaching!</span>
+                    </div>
+
+                    <div id="hud-tutorial" class="tutorial-banner hidden">
+                        <span id="hud-tutorial-text"></span>
+                    </div>
+
+                    <div class="hud-quick-actions">
+                        <button id="btn-hud-pause" class="hud-action-btn" type="button">Pause (P)</button>
+                        <button id="btn-hud-restart" class="hud-action-btn" type="button">Restart (R)</button>
+                    </div>
+                </div>
+
+                <!-- Overlay Screens (Menu, Level Select, Pause, Level Complete, Game Over, Victory) -->
+                <div id="overlay-layer" class="overlay-layer"></div>
+            </div>
+        </main>
+
+        <footer class="controls-bar" aria-label="Game Controls">
+            <div class="control-item"><kbd>A</kbd> / <kbd>←</kbd> Move Left</div>
+            <div class="control-item"><kbd>D</kbd> / <kbd>→</kbd> Move Right</div>
+            <div class="control-item"><kbd>Space</kbd> Jump</div>
+            <div class="control-item"><kbd>E</kbd> Toggle Moonlight</div>
+            <div class="control-item"><kbd>P</kbd> Pause / Resume</div>
+            <div class="control-item"><kbd>R</kbd> Restart Level</div>
+        </footer>
+    </div>
+
+    <script defer src="js/constants.js"></script>
+    <script defer src="js/game.js"></script>
+</body>
+</html>
