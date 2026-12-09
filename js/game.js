@@ -15,12 +15,38 @@
             this.lastTimestamp = 0;
             this.elapsed = 0;
             this.running = false;
+            this.state = 'MENU';
+            this.saveData = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {} };
+            this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
 
         start() {
             this.running = true;
+            if (this.ui) {
+                this.ui.showMainMenu(this.saveData);
+            }
             this.lastTimestamp = performance.now();
             requestAnimationFrame((ts) => this.loop(ts));
+        }
+
+        startNewRun() {
+            this.startLevel(1);
+        }
+
+        startLevel(levelId) {
+            this.currentLevelId = levelId;
+            this.state = 'PLAYING';
+            if (this.ui) {
+                this.ui.clearOverlay();
+                this.ui.showHUD(true);
+            }
+        }
+
+        returnToMenu() {
+            this.state = 'MENU';
+            if (this.ui) {
+                this.ui.showMainMenu(this.saveData);
+            }
         }
 
         loop(timestamp) {

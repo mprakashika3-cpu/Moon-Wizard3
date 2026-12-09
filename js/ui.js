@@ -1,0 +1,199 @@
+/**
+ * Moon Wizard - UI Overlay & Screen Management (Menus, Level Select, Modals, HUD)
+ */
+(function (global) {
+    'use strict';
+
+    const MoonWizard = (global.MoonWizard = global.MoonWizard || {});
+
+    const DEFAULT_LEVEL_PREVIEWS = [
+        { id: 1, name: 'Moonlight Awakening', difficulty: 'Easy', desc: 'Awaken lunar magic and reveal hidden forest bridges.' },
+        { id: 2, name: 'Shadow Passage', difficulty: 'Easy-Medium', desc: 'Outmaneuver shadow sentinels with timed moonlight.' },
+        { id: 3, name: 'Crystal Moon Temple', difficulty: 'Medium', desc: 'Collect arcane crystals across crumbling moonstone.' },
+        { id: 4, name: 'Eclipse Challenge', difficulty: 'Medium-Hard', desc: 'Time your leaps between periodic lunar eclipses.' },
+        { id: 5, name: 'Shadow Labyrinth', difficulty: 'Hard', desc: 'Plan every drop of lunar energy through the ancient maze.' },
+        { id: 6, name: 'Final Lunar Trial', difficulty: 'Very Hard', desc: 'Face the Lunar Guardian and enter the Astral Portal.' }
+    ];
+
+    class UIManager {
+        constructor(game) {
+            this.game = game;
+            this.overlayLayer = document.getElementById('overlay-layer');
+            this.hud = document.getElementById('hud');
+            this.headerMenuBtn = document.getElementById('btn-header-menu');
+            this.muteBtn = document.getElementById('btn-mute');
+            this.muteIcon = document.getElementById('mute-icon');
+
+            this.hudLevel = document.getElementById('hud-level');
+            this.hudLevelName = document.getElementById('hud-level-name');
+            this.hudMoonState = document.getElementById('hud-moon-state');
+            this.hudEnergyFill = document.getElementById('hud-energy-fill');
+            this.hudLives = document.getElementById('hud-lives');
+            this.hudCrystals = document.getElementById('hud-crystals');
+            this.hudScore = document.getElementById('hud-score');
+            this.hudTimer = document.getElementById('hud-timer');
+            this.hudTutorial = document.getElementById('hud-tutorial');
+            this.hudTutorialText = document.getElementById('hud-tutorial-text');
+            this.hudEclipseBanner = document.getElementById('hud-eclipse-banner');
+            this.hudEclipseText = document.getElementById('hud-eclipse-text');
+
+            this.bindStaticButtons();
+        }
+
+        bindStaticButtons() {
+            const pauseBtn = document.getElementById('btn-hud-pause');
+            const restartBtn = document.getElementById('btn-hud-restart');
+            if (pauseBtn) pauseBtn.addEventListener('click', () => this.game.togglePause && this.game.togglePause());
+            if (restartBtn) restartBtn.addEventListener('click', () => this.game.restartLevel && this.game.restartLevel());
+            if (this.headerMenuBtn) {
+                this.headerMenuBtn.addEventListener('click', () => this.game.returnToMenu && this.game.returnToMenu());
+            }
+            if (this.muteBtn) {
+                this.muteBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) {
+                        const muted = MoonWizard.audio.toggleMute();
+                        if (this.muteIcon) this.muteIcon.textContent = muted ? '🔇' : '🔊';
+                    }
+                });
+            }
+        }
+
+        showHUD(visible) {
+            if (!this.hud) return;
+            this.hud.classList.toggle('hidden', !visible);
+            if (this.headerMenuBtn) this.headerMenuBtn.classList.toggle('hidden', !visible);
+        }
+
+        clearOverlay() {
+            if (!this.overlayLayer) return;
+            this.overlayLayer.innerHTML = '';
+            this.overlayLayer.classList.add('hidden');
+        }
+
+        renderOverlay(html) {
+            if (!this.overlayLayer) return;
+            this.overlayLayer.innerHTML = html;
+            this.overlayLayer.classList.remove('hidden');
+        }
+
+        showMainMenu(saveData) {
+            this.showHUD(false);
+            const bestScore = (saveData && saveData.bestTotalScore) || 0;
+            const unlocked = (saveData && saveData.unlockedLevel) || 1;
+
+            this.renderOverlay(`
+                <section class="menu-card main-menu-card" role="dialog" aria-label="Moon Wizard Main Menu">
+                    <div class="menu-emblem">☾ ✦ ☽</div>
+                    <h2 class="menu-title">MOON WIZARD</h2>
+                    <p class="menu-subtitle">Manipulate moonlight to reveal hidden paths through enchanted forests and ancient lunar temples.</p>
+
+                    <div class="menu-stats-strip">
+                        <span>Unlocked Trials: <strong>${unlocked} / 6</strong></span>
+                        <span>Best Score: <strong>${bestScore}</strong></span>
+                    </div>
+
+                    <div class="menu-actions">
+                        <button id="btn-start-game" class="btn-primary" type="button">
+                            ${unlocked > 1 ? 'Continue Quest (Level ' + unlocked + ')' : 'Start Game'}
+                        </button>
+                        <button id="btn-new-quest" class="btn-secondary" type="button">Start From Level 1</button>
+                        <button id="btn-level-select" class="btn-secondary" type="button">Select Level</button>
+                    </div>
+
+                    <div class="menu-guide">
+                        <h3>Arcane Controls</h3>
+                        <div class="guide-grid">
+                            <div><kbd>A</kbd> / <kbd>D</kbd> or Arrows — Move</div>
+                            <div><kbd>Space</kbd> — Jump</div>
+                            <div><kbd>E</kbd> — Toggle Moonlight</div>
+                            <div><kbd>P</kbd> / <kbd>R</kbd> — Pause / Restart</div>
+                        </div>
+                    </div>
+                </section>
+            `);
+
+            const startBtn = document.getElementById('btn-start-game');
+            const newBtn = document.getElementById('btn-new-quest');
+            const selectBtn = document.getElementById('btn-level-select');
+
+            if (startBtn) {
+                startBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    this.game.startLevel(unlocked);
+                });
+            }
+            if (newBtn) {
+                newBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    this.game.startNewRun();
+                });
+            }
+            if (selectBtn) {
+                selectBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    this.showLevelSelect(saveData);
+                });
+            }
+        }
+
+        showLevelSelect(saveData) {
+            this.showHUD(false);
+            const unlocked = (saveData && saveData.unlockedLevel) || 1;
+            const levelMeta = (MoonWizard.LEVELS && MoonWizard.LEVELS.length ? MoonWizard.LEVELS : DEFAULT_LEVEL_PREVIEWS);
+            const scores = (saveData && saveData.levelScores) || {};
+
+            const cardsHtml = levelMeta
+                .map((lvl) => {
+                    const isUnlocked = lvl.id <= unlocked;
+                    const best = scores[lvl.id] || 0;
+                    return `
+                        <button
+                            class="level-card ${isUnlocked ? 'unlocked' : 'locked'}"
+                            data-level-id="${lvl.id}"
+                            type="button"
+                            ${isUnlocked ? '' : 'disabled'}
+                        >
+                            <div class="level-card-top">
+                                <span class="level-num">Level ${lvl.id}</span>
+                                <span class="level-diff">${lvl.difficulty}</span>
+                            </div>
+                            <div class="level-card-title">${lvl.name}</div>
+                            <p class="level-card-desc">${lvl.desc || lvl.subtitle || ''}</p>
+                            <div class="level-card-foot">
+                                <span>${isUnlocked ? (best > 0 ? 'Best: ' + best : 'Ready') : '🔒 Locked'}</span>
+                            </div>
+                        </button>
+                    `;
+                })
+                .join('');
+
+            this.renderOverlay(`
+                <section class="menu-card level-select-card" role="dialog" aria-label="Level Selection">
+                    <div class="overlay-header">
+                        <h2>Select Lunar Trial</h2>
+                        <button id="btn-back-menu" class="btn-ghost" type="button">← Back</button>
+                    </div>
+                    <div class="level-grid">${cardsHtml}</div>
+                </section>
+            `);
+
+            const backBtn = document.getElementById('btn-back-menu');
+            if (backBtn) {
+                backBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    this.showMainMenu(saveData);
+                });
+            }
+
+            this.overlayLayer.querySelectorAll('.level-card.unlocked').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    const id = Number(btn.getAttribute('data-level-id'));
+                    this.game.startLevel(id);
+                });
+            });
+        }
+    }
+
+    MoonWizard.UIManager = UIManager;
+})(window);
