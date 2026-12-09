@@ -20,6 +20,7 @@
             this.background = MoonWizard.BackgroundRenderer
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
+            this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
 
@@ -69,6 +70,9 @@
             if (this.background) {
                 this.background.update(dt);
             }
+            if (this.wizard && this.state === 'PLAYING') {
+                this.wizard.updateAnimation(dt, false);
+            }
         }
 
         render() {
@@ -79,6 +83,9 @@
                     moonlightActive: Math.sin(this.elapsed) > 0,
                     eclipseFactor: 0
                 });
+            }
+            if (this.wizard && this.state === 'PLAYING') {
+                this.wizard.render(ctx, 0, false);
             }
         }
     }
