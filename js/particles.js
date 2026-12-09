@@ -9,10 +9,23 @@
     class ParticleSystem {
         constructor() {
             this.particles = [];
+            this.popups = [];
         }
 
         clear() {
             this.particles.length = 0;
+            this.popups.length = 0;
+        }
+
+        emitText(x, y, text, color = '#ffd86b') {
+            this.popups.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1.0,
+                maxLife: 1.0
+            });
         }
 
         emitBurst(x, y, color, count = 14, speed = 130, life = 0.6) {
@@ -80,6 +93,14 @@
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
             }
+            for (let i = this.popups.length - 1; i >= 0; i--) {
+                const pop = this.popups[i];
+                pop.life -= dt;
+                pop.y -= 32 * dt;
+                if (pop.life <= 0) {
+                    this.popups.splice(i, 1);
+                }
+            }
         }
 
         render(ctx, cameraX) {
@@ -93,6 +114,14 @@
                 ctx.beginPath();
                 ctx.arc(p.x - cameraX, p.y, p.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
                 ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+            ctx.font = 'bold 14px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            for (const pop of this.popups) {
+                ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x - cameraX, pop.y);
             }
             ctx.restore();
         }

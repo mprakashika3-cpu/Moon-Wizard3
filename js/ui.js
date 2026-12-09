@@ -85,6 +85,23 @@
             }
         }
 
+        updateStatsHUD({ lives, maxLives, score, crystals, totalCrystals, elapsed }) {
+            if (this.hudLives) {
+                const filled = '♥'.repeat(Math.max(0, lives));
+                const empty = '♡'.repeat(Math.max(0, (maxLives || 3) - lives));
+                this.hudLives.textContent = filled + empty;
+            }
+            if (this.hudScore) {
+                this.hudScore.textContent = String(score);
+            }
+            if (this.hudCrystals) {
+                this.hudCrystals.textContent = `${crystals} / ${totalCrystals}`;
+            }
+            if (this.hudTimer && elapsed !== undefined) {
+                this.hudTimer.textContent = MoonWizard.UTILS.formatTime(elapsed);
+            }
+        }
+
         clearOverlay() {
             if (!this.overlayLayer) return;
             this.overlayLayer.innerHTML = '';

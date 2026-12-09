@@ -35,6 +35,10 @@
             this.activeRespawn = null;
             this.portal = null;
             this.crystalsCollected = 0;
+            this.lives = MoonWizard.CONFIG.MAX_LIVES;
+            this.levelScore = 0;
+            this.totalRunScore = 0;
+            this.levelTimer = 0;
             this.currentLevel = null;
             this.cameraX = 0;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
@@ -50,6 +54,7 @@
         }
 
         startNewRun() {
+            this.totalRunScore = 0;
             this.startLevel(1);
         }
 
@@ -63,6 +68,9 @@
             this.platforms = levelData.platforms.map((cfg) => new MoonWizard.Platform(cfg));
             this.crystals = (levelData.crystals || []).map((cfg) => new MoonWizard.Crystal(cfg));
             this.crystalsCollected = 0;
+            this.lives = MoonWizard.CONFIG.MAX_LIVES;
+            this.levelScore = 0;
+            this.levelTimer = 0;
             this.blockers = (levelData.blockers || []).map((cfg) => new MoonWizard.MovingBlocker(cfg));
             this.hazards = (levelData.hazards || []).map((cfg) => new MoonWizard.Hazard(cfg));
             this.checkpoints = (levelData.checkpoints || []).map((cfg) => new MoonWizard.Checkpoint(cfg));
@@ -104,12 +112,36 @@
 
         respawnPlayer() {
             if (!this.currentLevel || !this.wizard) return;
+            this.lives = Math.max(0, this.lives - 1);
+            if (this.lives <= 0) {
+                this.state = 'GAME_OVER';
+                if (this.ui) {
+                    this.ui.updateStatsHUD({
+                        lives: 0,
+                        maxLives: MoonWizard.CONFIG.MAX_LIVES,
+                        score: this.totalRunScore + this.levelScore,
+                        crystals: this.crystalsCollected,
+                        totalCrystals: this.crystals.length,
+                        elapsed: this.levelTimer
+                    });
+                }
+                return;
+            }
             const spawn = this.activeRespawn || this.currentLevel.spawn;
             this.wizard.reset(spawn.x, spawn.y);
-            this.wizard.invulnTimer = 1.2;
+            this.wizard.invulnTimer = 1.4;
+            for (const p of this.platforms) {
+                if (p.type === 'disappearing') {
+                    p.state = 'intact';
+                    p.timer = 0;
+                }
+            }
             if (this.moonlight) {
                 this.moonlight.deactivate();
                 this.moonlight.restoreFull();
+            }
+            if (this.particles) {
+                this.particles.emitText(spawn.x + 15, spawn.y - 12, `${this.lives} ${this.lives === 1 ? 'LIFE' : 'LIVES'} LEFT`, '#ff6c96');
             }
             this.cameraX = MoonWizard.UTILS.clamp(
                 spawn.x - this.width * 0.35,
@@ -215,10 +247,11 @@
                 for (const c of this.crystals) {
                     if (c.checkCollect(this.wizard)) {
                         this.crystalsCollected += 1;
+                        this.levelScore += MoonWizard.CONFIG.CRYSTAL_SCORE;
                         if (this.moonlight) this.moonlight.restore(25);
-                        if (this.particles) this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
-                        if (this.ui && this.ui.hudCrystals) {
-                            this.ui.hudCrystals.textContent = `${this.crystalsCollected} / ${this.crystals.length}`;
+                        if (this.particles) {
+                            this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
+                            this.particles.emitText(c.x, c.y - 14, `+${MoonWizard.CONFIG.CRYSTAL_SCORE}`, '#ffd86b');
                         }
                     }
                 }
@@ -227,7 +260,10 @@
                 for (const orb of this.moonOrbs) {
                     if (orb.checkCollect(this.wizard)) {
                         if (this.moonlight) this.moonlight.restore(45);
-                        if (this.particles) this.particles.emitBurst(orb.x, orb.y, '#6de6ff', 14, 140, 0.5);
+                        if (this.particles) {
+                            this.particles.emitBurst(orb.x, orb.y, '#6de6ff', 14, 140, 0.5);
+                            this.particles.emitText(orb.x, orb.y - 12, '+ENERGY', '#6de6ff');
+                        }
                     }
                 }
 
@@ -235,19 +271,29 @@
                 for (const cp of this.checkpoints) {
                     if (cp.checkActivate(this.wizard)) {
                         this.activeRespawn = { x: cp.x, y: cp.y + cp.h - this.wizard.h };
+                        this.levelScore += 100;
                         if (this.moonlight) this.moonlight.restoreFull();
-                        if (this.particles) this.particles.emitBurst(cp.x + cp.w * 0.5, cp.y + 16, '#6de6ff', 20, 160, 0.65);
+                        if (this.particles) {
+                            this.particles.emitBurst(cp.x + cp.w * 0.5, cp.y + 16, '#6de6ff', 20, 160, 0.65);
+                            this.particles.emitText(cp.x + cp.w * 0.5, cp.y - 12, 'CHECKPOINT +100', '#6de6ff');
+                        }
                     }
                 }
 
                 // Lunar Guardian (Level 6)
                 if (this.guardian) {
                     const gEvents = this.guardian.update(dt, this.wizard, this.elapsed);
-                    if (gEvents.sealBroken && this.particles) {
-                        this.particles.emitBurst(this.wizard.x + this.wizard.w * 0.5, this.wizard.y, '#ffd86b', 22, 180, 0.7);
+                    if (gEvents.sealBroken) {
+                        this.levelScore += 250;
+                        if (this.particles) {
+                            this.particles.emitBurst(this.wizard.x + this.wizard.w * 0.5, this.wizard.y, '#ffd86b', 22, 180, 0.7);
+                            this.particles.emitText(this.wizard.x + 15, this.wizard.y - 16, 'SEAL SHATTERED +250', '#ffd86b');
+                        }
                     }
                     if (gEvents.guardianDefeated && this.particles) {
+                        this.levelScore += 400;
                         this.particles.emitBurst(this.guardian.x, this.guardian.y, '#6de6ff', 42, 240, 1.0);
+                        this.particles.emitText(this.guardian.x, this.guardian.y - 25, 'GUARDIAN DEFEATED!', '#6de6ff');
                     }
                     if (gEvents.hitPlayer) {
                         this.respawnPlayer();
@@ -289,6 +335,14 @@
                 }
                 if (this.ui) {
                     this.ui.updateMoonlightHUD(this.moonlight);
+                    this.ui.updateStatsHUD({
+                        lives: this.lives,
+                        maxLives: MoonWizard.CONFIG.MAX_LIVES,
+                        score: this.totalRunScore + this.levelScore,
+                        crystals: this.crystalsCollected,
+                        totalCrystals: this.crystals.length,
+                        elapsed: this.levelTimer
+                    });
                 }
             }
             if (this.input) {
