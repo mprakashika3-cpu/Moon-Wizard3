@@ -78,6 +78,59 @@
             ],
             checkpoints: [],
             moonOrbs: []
+        },
+        {
+            id: 3,
+            name: 'Crystal Moon Temple',
+            difficulty: 'Medium',
+            subtitle: 'Collect arcane crystals across crumbling moonstone.',
+            theme: 'temple',
+            worldWidth: 2320,
+            energyMode: 'recharge',
+            maxEnergy: 100,
+            drainRate: 24,
+            rechargeRate: 16,
+            hasTimerPressure: true,
+            spawn: { x: 60, y: 520 },
+            portal: { x: 2195, y: 261 },
+            tutorials: [
+                { minX: 0, maxX: 480, text: 'Crumbling violet stones vanish after you step on them — keep moving and gather crystals!' }
+            ],
+            platforms: [
+                { x: 0, y: 580, w: 300, h: 95, type: 'solid', style: 'temple' },
+                { x: 360, y: 520, w: 120, h: 22, type: 'disappearing', crumbleDelay: 0.75 },
+                { x: 540, y: 480, w: 160, h: 24, type: 'solid', style: 'temple' },
+                // Upper hidden path
+                { x: 750, y: 410, w: 120, h: 22, type: 'hidden' },
+                { x: 930, y: 345, w: 130, h: 22, type: 'hidden' },
+                { x: 1120, y: 395, w: 120, h: 22, type: 'disappearing', crumbleDelay: 0.7 },
+                // Lower temple path
+                { x: 760, y: 525, w: 165, h: 24, type: 'solid', style: 'temple' },
+                { x: 985, y: 500, w: 130, h: 22, type: 'hidden' },
+                { x: 1170, y: 470, w: 90, h: 22, type: 'solid', style: 'temple' },
+                // Convergence & final climb
+                { x: 1300, y: 440, w: 220, h: 26, type: 'solid', style: 'temple' },
+                { x: 1580, y: 385, w: 115, h: 22, type: 'hidden' },
+                { x: 1755, y: 335, w: 115, h: 22, type: 'disappearing', crumbleDelay: 0.7 },
+                { x: 1930, y: 335, w: 115, h: 22, type: 'hidden' },
+                { x: 2100, y: 335, w: 220, h: 340, type: 'solid', style: 'temple' }
+            ],
+            crystals: [
+                { x: 420, y: 475 },
+                { x: 995, y: 300 },
+                { x: 1050, y: 455 },
+                { x: 1445, y: 395 },
+                { x: 1812, y: 290 }
+            ],
+            blockers: [
+                { x: 770, y: 487, endX: 890, endY: 487, speed: 85, kind: 'wraith' },
+                { x: 1895, y: 245, endX: 1895, endY: 385, speed: 95, kind: 'sentinel' }
+            ],
+            hazards: [
+                { x: 1345, y: 424, w: 44, h: 16 }
+            ],
+            checkpoints: [],
+            moonOrbs: []
         }
     ];
 })(window);

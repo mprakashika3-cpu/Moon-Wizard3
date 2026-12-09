@@ -25,9 +25,11 @@
             this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.platforms = [];
+            this.crystals = [];
             this.blockers = [];
             this.hazards = [];
             this.portal = null;
+            this.crystalsCollected = 0;
             this.currentLevel = null;
             this.cameraX = 0;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
@@ -54,6 +56,8 @@
             this.currentLevel = levelData;
             this.currentLevelId = levelData.id;
             this.platforms = levelData.platforms.map((cfg) => new MoonWizard.Platform(cfg));
+            this.crystals = (levelData.crystals || []).map((cfg) => new MoonWizard.Crystal(cfg));
+            this.crystalsCollected = 0;
             this.blockers = (levelData.blockers || []).map((cfg) => new MoonWizard.MovingBlocker(cfg));
             this.hazards = (levelData.hazards || []).map((cfg) => new MoonWizard.Hazard(cfg));
             this.portal = new MoonWizard.Portal(levelData.portal.x, levelData.portal.y);
@@ -73,6 +77,9 @@
                 this.ui.showHUD(true);
                 if (this.ui.hudLevel) this.ui.hudLevel.textContent = `${levelData.id} / 6`;
                 if (this.ui.hudLevelName) this.ui.hudLevelName.textContent = levelData.name;
+                if (this.ui.hudCrystals) {
+                    this.ui.hudCrystals.textContent = `0 / ${this.crystals.length}`;
+                }
             }
         }
 
@@ -170,6 +177,18 @@
                     this.respawnPlayer();
                 }
 
+                // Collect magical crystals
+                for (const c of this.crystals) {
+                    if (c.checkCollect(this.wizard)) {
+                        this.crystalsCollected += 1;
+                        if (this.moonlight) this.moonlight.restore(20);
+                        if (this.particles) this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
+                        if (this.ui && this.ui.hudCrystals) {
+                            this.ui.hudCrystals.textContent = `${this.crystalsCollected} / ${this.crystals.length}`;
+                        }
+                    }
+                }
+
                 // Smooth camera follow
                 const targetCam = MoonWizard.UTILS.clamp(
                     this.wizard.x + this.wizard.w * 0.5 - this.width * 0.38,
@@ -231,6 +250,9 @@
                 }
                 for (const h of this.hazards) {
                     h.render(ctx, this.cameraX, this.elapsed);
+                }
+                for (const c of this.crystals) {
+                    c.render(ctx, this.cameraX, this.elapsed);
                 }
                 for (const b of this.blockers) {
                     b.render(ctx, this.cameraX, this.elapsed);

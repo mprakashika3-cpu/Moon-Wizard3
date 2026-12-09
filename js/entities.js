@@ -365,8 +365,72 @@
         }
     }
 
+    class Crystal {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.r = 12;
+            this.collected = false;
+            this.phase = Math.random() * Math.PI * 2;
+        }
+
+        checkCollect(wizard) {
+            if (this.collected) return false;
+            if (MoonWizard.UTILS.circleRectIntersects(this.x, this.y, this.r + 6, wizard)) {
+                this.collected = true;
+                return true;
+            }
+            return false;
+        }
+
+        render(ctx, cameraX, elapsed) {
+            if (this.collected) return;
+            const screenX = this.x - cameraX;
+            if (screenX < -40 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 40) return;
+
+            const bobY = this.y + Math.sin(elapsed * 3.8 + this.phase) * 5;
+            ctx.save();
+            ctx.translate(screenX, bobY);
+
+            // Outer glow
+            const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+            glow.addColorStop(0, 'rgba(255, 216, 107, 0.65)');
+            glow.addColorStop(0.55, 'rgba(109, 230, 255, 0.35)');
+            glow.addColorStop(1, 'rgba(109, 230, 255, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Diamond crystal facets
+            ctx.fillStyle = '#6de6ff';
+            ctx.strokeStyle = '#ffd86b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -13);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(0, 13);
+            ctx.lineTo(-10, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner highlight facet
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(0, -9);
+            ctx.lineTo(4, -1);
+            ctx.lineTo(0, 4);
+            ctx.lineTo(-4, -1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
     MoonWizard.Platform = Platform;
     MoonWizard.Portal = Portal;
     MoonWizard.MovingBlocker = MovingBlocker;
     MoonWizard.Hazard = Hazard;
+    MoonWizard.Crystal = Crystal;
 })(window);
