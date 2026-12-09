@@ -25,6 +25,8 @@
             this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.platforms = [];
+            this.blockers = [];
+            this.hazards = [];
             this.portal = null;
             this.currentLevel = null;
             this.cameraX = 0;
@@ -52,6 +54,8 @@
             this.currentLevel = levelData;
             this.currentLevelId = levelData.id;
             this.platforms = levelData.platforms.map((cfg) => new MoonWizard.Platform(cfg));
+            this.blockers = (levelData.blockers || []).map((cfg) => new MoonWizard.MovingBlocker(cfg));
+            this.hazards = (levelData.hazards || []).map((cfg) => new MoonWizard.Hazard(cfg));
             this.portal = new MoonWizard.Portal(levelData.portal.x, levelData.portal.y);
             if (this.moonlight) {
                 this.moonlight.configure(levelData);
@@ -76,6 +80,17 @@
             if (this.currentLevelId) {
                 this.startLevel(this.currentLevelId);
             }
+        }
+
+        respawnPlayer() {
+            if (!this.currentLevel || !this.wizard) return;
+            this.wizard.reset(this.currentLevel.spawn.x, this.currentLevel.spawn.y);
+            this.wizard.invulnTimer = 1.2;
+            if (this.moonlight) {
+                this.moonlight.deactivate();
+                this.moonlight.restoreFull();
+            }
+            this.cameraX = 0;
         }
 
         returnToMenu() {
@@ -119,6 +134,9 @@
                 for (const p of this.platforms) {
                     p.update(dt, moonOn);
                 }
+                for (const b of this.blockers) {
+                    b.update(dt);
+                }
                 const moveDir = this.input.getMoveDirection();
                 const jumpPressed = this.input.wasJumpPressed();
                 const events = this.wizard.updatePhysics(
@@ -130,6 +148,28 @@
                     moonOn
                 );
 
+                // Blocker & hazard collision check
+                let hitHazard = false;
+                if (this.wizard.invulnTimer <= 0) {
+                    for (const b of this.blockers) {
+                        if (MoonWizard.UTILS.aabbIntersects(this.wizard, b.getHitbox())) {
+                            hitHazard = true;
+                            break;
+                        }
+                    }
+                    if (!hitHazard) {
+                        for (const h of this.hazards) {
+                            if (MoonWizard.UTILS.aabbIntersects(this.wizard, h.getHitbox())) {
+                                hitHazard = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (hitHazard || this.wizard.y > this.height + 60) {
+                    this.respawnPlayer();
+                }
+
                 // Smooth camera follow
                 const targetCam = MoonWizard.UTILS.clamp(
                     this.wizard.x + this.wizard.w * 0.5 - this.width * 0.38,
@@ -137,12 +177,6 @@
                     Math.max(0, this.currentLevel.worldWidth - this.width)
                 );
                 this.cameraX = MoonWizard.UTILS.lerp(this.cameraX, targetCam, Math.min(1, dt * 8));
-
-                // Fall off bottom respawns at spawn for now
-                if (this.wizard.y > this.height + 60) {
-                    this.wizard.reset(this.currentLevel.spawn.x, this.currentLevel.spawn.y);
-                    this.cameraX = 0;
-                }
 
                 // Tutorial banner update
                 if (this.ui && this.ui.hudTutorial && this.ui.hudTutorialText) {
@@ -194,6 +228,12 @@
                 }
                 for (const p of this.platforms) {
                     p.render(ctx, this.cameraX, moonOn, this.elapsed);
+                }
+                for (const h of this.hazards) {
+                    h.render(ctx, this.cameraX, this.elapsed);
+                }
+                for (const b of this.blockers) {
+                    b.render(ctx, this.cameraX, this.elapsed);
                 }
                 if (this.portal) {
                     this.portal.render(ctx, this.cameraX, this.elapsed);

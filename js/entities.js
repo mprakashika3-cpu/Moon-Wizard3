@@ -233,6 +233,140 @@
         }
     }
 
+    class MovingBlocker {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.w = config.w || 34;
+            this.h = config.h || 38;
+            this.startX = config.x;
+            this.startY = config.y;
+            this.endX = config.endX !== undefined ? config.endX : config.x;
+            this.endY = config.endY !== undefined ? config.endY : config.y;
+            this.speed = config.speed || 100;
+            this.phase = config.phase || 0;
+            this.progress = 0;
+            this.dir = 1;
+            this.kind = config.kind || 'wraith'; // 'wraith' | 'sentinel'
+        }
+
+        update(dt) {
+            const dx = this.endX - this.startX;
+            const dy = this.endY - this.startY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 1) return;
+
+            this.progress += (this.speed / dist) * this.dir * dt;
+            if (this.progress >= 1) {
+                this.progress = 1;
+                this.dir = -1;
+            } else if (this.progress <= 0) {
+                this.progress = 0;
+                this.dir = 1;
+            }
+            this.x = MoonWizard.UTILS.lerp(this.startX, this.endX, this.progress);
+            this.y = MoonWizard.UTILS.lerp(this.startY, this.endY, this.progress);
+        }
+
+        getHitbox() {
+            return {
+                x: this.x + 4,
+                y: this.y + 4,
+                w: this.w - 8,
+                h: this.h - 6
+            };
+        }
+
+        render(ctx, cameraX, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX + this.w < -60 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 60) return;
+
+            const cx = screenX + this.w * 0.5;
+            const cy = this.y + this.h * 0.5 + Math.sin(elapsed * 5 + this.phase) * 3;
+
+            ctx.save();
+            // Crimson-violet shadow aura
+            const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 28);
+            aura.addColorStop(0, 'rgba(255, 79, 121, 0.5)');
+            aura.addColorStop(1, 'rgba(120, 20, 70, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Shadow entity body
+            ctx.fillStyle = this.kind === 'sentinel' ? '#2c113b' : '#1b0b29';
+            ctx.strokeStyle = '#ff4f79';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - this.h * 0.48);
+            ctx.lineTo(cx + this.w * 0.45, cy + this.h * 0.15);
+            ctx.lineTo(cx + this.w * 0.25, cy + this.h * 0.46);
+            ctx.lineTo(cx, cy + this.h * 0.3);
+            ctx.lineTo(cx - this.w * 0.25, cy + this.h * 0.46);
+            ctx.lineTo(cx - this.w * 0.45, cy + this.h * 0.15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Glowing menacing eyes
+            ctx.fillStyle = '#ff6d94';
+            ctx.beginPath();
+            ctx.arc(cx - 5, cy - 3, 2.3, 0, Math.PI * 2);
+            ctx.arc(cx + 5, cy - 3, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    class Hazard {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.w = config.w || 48;
+            this.h = config.h || 16;
+            this.kind = config.kind || 'thorns';
+        }
+
+        getHitbox() {
+            return {
+                x: this.x + 4,
+                y: this.y + 4,
+                w: this.w - 8,
+                h: this.h - 4
+            };
+        }
+
+        render(ctx, cameraX, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX + this.w < -60 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 60) return;
+
+            ctx.save();
+            const spikeW = 12;
+            const count = Math.max(2, Math.floor(this.w / spikeW));
+            const actualW = this.w / count;
+            const pulse = 0.75 + 0.25 * Math.sin(elapsed * 6 + this.x * 0.05);
+
+            ctx.fillStyle = '#260b2c';
+            ctx.strokeStyle = `rgba(255, 79, 121, ${pulse})`;
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < count; i++) {
+                const sx = screenX + i * actualW;
+                ctx.beginPath();
+                ctx.moveTo(sx, this.y + this.h);
+                ctx.lineTo(sx + actualW * 0.5, this.y);
+                ctx.lineTo(sx + actualW, this.y + this.h);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
     MoonWizard.Platform = Platform;
     MoonWizard.Portal = Portal;
+    MoonWizard.MovingBlocker = MovingBlocker;
+    MoonWizard.Hazard = Hazard;
 })(window);
