@@ -17,6 +17,9 @@
             this.running = false;
             this.state = 'MENU';
             this.saveData = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {} };
+            this.background = MoonWizard.BackgroundRenderer
+                ? new MoonWizard.BackgroundRenderer(this.width, this.height)
+                : null;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
 
@@ -63,26 +66,20 @@
 
         update(dt) {
             this.elapsed += dt;
+            if (this.background) {
+                this.background.update(dt);
+            }
         }
 
         render() {
             const ctx = this.ctx;
-            const grad = ctx.createLinearGradient(0, 0, 0, this.height);
-            grad.addColorStop(0, MoonWizard.PALETTE.skyTop);
-            grad.addColorStop(0.55, MoonWizard.PALETTE.skyMid);
-            grad.addColorStop(1, MoonWizard.PALETTE.skyBottom);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, this.width, this.height);
-
-            // Crescent moon placeholder check before dedicated background module
-            ctx.save();
-            ctx.fillStyle = MoonWizard.PALETTE.moonCore;
-            ctx.shadowColor = MoonWizard.PALETTE.moonGlow;
-            ctx.shadowBlur = 32;
-            ctx.beginPath();
-            ctx.arc(980, 130, 48, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            if (this.background) {
+                this.background.render(ctx, 0, {
+                    theme: 'forest',
+                    moonlightActive: Math.sin(this.elapsed) > 0,
+                    eclipseFactor: 0
+                });
+            }
         }
     }
 
