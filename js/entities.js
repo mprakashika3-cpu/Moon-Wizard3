@@ -176,5 +176,63 @@
         }
     }
 
+    class Portal {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.w = 54;
+            this.h = 74;
+        }
+
+        render(ctx, cameraX, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX + this.w < -80 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 80) return;
+
+            const cx = screenX + this.w * 0.5;
+            const cy = this.y + this.h * 0.5;
+
+            ctx.save();
+            // Outer aura
+            const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, 56);
+            aura.addColorStop(0, 'rgba(109, 230, 255, 0.75)');
+            aura.addColorStop(0.55, 'rgba(157, 108, 255, 0.4)');
+            aura.addColorStop(1, 'rgba(157, 108, 255, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Stone archway frame
+            ctx.strokeStyle = '#c8b4ff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 24, 34, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Swirling portal vortex
+            const swirlGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26);
+            swirlGrad.addColorStop(0, '#ffffff');
+            swirlGrad.addColorStop(0.45, '#6de6ff');
+            swirlGrad.addColorStop(1, '#582ec9');
+            ctx.fillStyle = swirlGrad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 20, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orbiting runes
+            for (let i = 0; i < 4; i++) {
+                const a = elapsed * 2.4 + (i * Math.PI) / 2;
+                const rx = cx + Math.cos(a) * 28;
+                const ry = cy + Math.sin(a) * 38;
+                ctx.fillStyle = '#ffd86b';
+                ctx.beginPath();
+                ctx.arc(rx, ry, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
     MoonWizard.Platform = Platform;
+    MoonWizard.Portal = Portal;
 })(window);

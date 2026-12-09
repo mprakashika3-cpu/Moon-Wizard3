@@ -24,14 +24,10 @@
             this.particles = MoonWizard.ParticleSystem ? new MoonWizard.ParticleSystem() : null;
             this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
-            this.platforms = MoonWizard.Platform
-                ? [
-                      new MoonWizard.Platform({ x: 0, y: 600, w: 380, h: 75, type: 'solid' }),
-                      new MoonWizard.Platform({ x: 430, y: 540, w: 150, h: 22, type: 'hidden' }),
-                      new MoonWizard.Platform({ x: 640, y: 470, w: 160, h: 22, type: 'hidden' }),
-                      new MoonWizard.Platform({ x: 860, y: 540, w: 340, h: 135, type: 'solid' })
-                  ]
-                : [];
+            this.platforms = [];
+            this.portal = null;
+            this.currentLevel = null;
+            this.cameraX = 0;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
 
@@ -49,11 +45,36 @@
         }
 
         startLevel(levelId) {
-            this.currentLevelId = levelId;
+            const levels = MoonWizard.LEVELS || [];
+            const levelData = levels.find((l) => l.id === levelId) || levels[0];
+            if (!levelData) return;
+
+            this.currentLevel = levelData;
+            this.currentLevelId = levelData.id;
+            this.platforms = levelData.platforms.map((cfg) => new MoonWizard.Platform(cfg));
+            this.portal = new MoonWizard.Portal(levelData.portal.x, levelData.portal.y);
+            if (this.moonlight) {
+                this.moonlight.configure(levelData);
+            }
+            if (this.wizard) {
+                this.wizard.reset(levelData.spawn.x, levelData.spawn.y);
+            }
+            if (this.particles) {
+                this.particles.clear();
+            }
+            this.cameraX = 0;
             this.state = 'PLAYING';
             if (this.ui) {
                 this.ui.clearOverlay();
                 this.ui.showHUD(true);
+                if (this.ui.hudLevel) this.ui.hudLevel.textContent = `${levelData.id} / 6`;
+                if (this.ui.hudLevelName) this.ui.hudLevelName.textContent = levelData.name;
+            }
+        }
+
+        restartLevel() {
+            if (this.currentLevelId) {
+                this.startLevel(this.currentLevelId);
             }
         }
 
@@ -81,7 +102,7 @@
             if (this.background) {
                 this.background.update(dt);
             }
-            if (this.wizard && this.state === 'PLAYING' && this.input) {
+            if (this.wizard && this.state === 'PLAYING' && this.input && this.currentLevel) {
                 if (this.input.wasMoonlightPressed() && this.moonlight) {
                     const prev = this.moonlight.active;
                     const toggled = this.moonlight.toggle();
@@ -105,9 +126,42 @@
                     moveDir,
                     jumpPressed,
                     this.platforms,
-                    this.width,
+                    this.currentLevel.worldWidth,
                     moonOn
                 );
+
+                // Smooth camera follow
+                const targetCam = MoonWizard.UTILS.clamp(
+                    this.wizard.x + this.wizard.w * 0.5 - this.width * 0.38,
+                    0,
+                    Math.max(0, this.currentLevel.worldWidth - this.width)
+                );
+                this.cameraX = MoonWizard.UTILS.lerp(this.cameraX, targetCam, Math.min(1, dt * 8));
+
+                // Fall off bottom respawns at spawn for now
+                if (this.wizard.y > this.height + 60) {
+                    this.wizard.reset(this.currentLevel.spawn.x, this.currentLevel.spawn.y);
+                    this.cameraX = 0;
+                }
+
+                // Tutorial banner update
+                if (this.ui && this.ui.hudTutorial && this.ui.hudTutorialText) {
+                    const tut = (this.currentLevel.tutorials || []).find(
+                        (t) => this.wizard.x >= t.minX && this.wizard.x <= t.maxX
+                    );
+                    if (tut) {
+                        this.ui.hudTutorial.classList.remove('hidden');
+                        this.ui.hudTutorialText.textContent = tut.text;
+                    } else {
+                        this.ui.hudTutorial.classList.add('hidden');
+                    }
+                }
+
+                // Check portal reach
+                if (this.portal && MoonWizard.UTILS.aabbIntersects(this.wizard, this.portal)) {
+                    this.returnToMenu();
+                }
+
                 if (this.particles) {
                     if (events && (events.jumped || events.landed)) {
                         this.particles.emitStepDust(this.wizard.x + this.wizard.w * 0.5, this.wizard.y + this.wizard.h);
@@ -126,25 +180,29 @@
         render() {
             const ctx = this.ctx;
             const moonOn = this.state === 'PLAYING' && this.moonlight ? this.moonlight.active : Math.sin(this.elapsed) > 0;
+            const theme = (this.currentLevel && this.currentLevel.theme) || 'forest';
             if (this.background) {
-                this.background.render(ctx, 0, {
-                    theme: 'forest',
+                this.background.render(ctx, this.cameraX, {
+                    theme,
                     moonlightActive: moonOn,
                     eclipseFactor: 0
                 });
             }
             if (this.state === 'PLAYING') {
                 if (this.moonlight) {
-                    this.moonlight.renderWave(ctx, this.wizard, 0);
+                    this.moonlight.renderWave(ctx, this.wizard, this.cameraX);
                 }
                 for (const p of this.platforms) {
-                    p.render(ctx, 0, moonOn, this.elapsed);
+                    p.render(ctx, this.cameraX, moonOn, this.elapsed);
+                }
+                if (this.portal) {
+                    this.portal.render(ctx, this.cameraX, this.elapsed);
                 }
                 if (this.particles) {
-                    this.particles.render(ctx, 0);
+                    this.particles.render(ctx, this.cameraX);
                 }
                 if (this.wizard) {
-                    this.wizard.render(ctx, 0, moonOn);
+                    this.wizard.render(ctx, this.cameraX, moonOn);
                 }
             }
         }
