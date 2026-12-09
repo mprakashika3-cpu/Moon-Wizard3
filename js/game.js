@@ -23,6 +23,7 @@
             this.input = MoonWizard.InputManager ? new MoonWizard.InputManager() : null;
             this.particles = MoonWizard.ParticleSystem ? new MoonWizard.ParticleSystem() : null;
             this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
+            this.eclipse = null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.platforms = [];
             this.crystals = [];
@@ -64,6 +65,7 @@
             if (this.moonlight) {
                 this.moonlight.configure(levelData);
             }
+            this.eclipse = MoonWizard.EclipseCycle ? new MoonWizard.EclipseCycle(levelData.eclipse) : null;
             if (this.wizard) {
                 this.wizard.reset(levelData.spawn.x, levelData.spawn.y);
             }
@@ -134,8 +136,21 @@
                         }
                     }
                 }
+                if (this.eclipse) {
+                    this.eclipse.update(dt);
+                }
+                const eclipseFactor = this.eclipse ? this.eclipse.factor : 0;
                 if (this.moonlight) {
-                    this.moonlight.update(dt, 0);
+                    this.moonlight.update(dt, eclipseFactor);
+                }
+                if (this.ui && this.ui.hudEclipseBanner && this.ui.hudEclipseText) {
+                    const banner = this.eclipse ? this.eclipse.getBannerText() : '';
+                    if (banner) {
+                        this.ui.hudEclipseBanner.classList.remove('hidden');
+                        this.ui.hudEclipseText.textContent = banner;
+                    } else {
+                        this.ui.hudEclipseBanner.classList.add('hidden');
+                    }
                 }
                 const moonOn = this.moonlight ? this.moonlight.active : false;
                 for (const p of this.platforms) {
@@ -234,11 +249,12 @@
             const ctx = this.ctx;
             const moonOn = this.state === 'PLAYING' && this.moonlight ? this.moonlight.active : Math.sin(this.elapsed) > 0;
             const theme = (this.currentLevel && this.currentLevel.theme) || 'forest';
+            const eclipseFactor = this.state === 'PLAYING' && this.eclipse ? this.eclipse.factor : 0;
             if (this.background) {
                 this.background.render(ctx, this.cameraX, {
                     theme,
                     moonlightActive: moonOn,
-                    eclipseFactor: 0
+                    eclipseFactor
                 });
             }
             if (this.state === 'PLAYING') {

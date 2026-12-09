@@ -131,6 +131,57 @@
             ],
             checkpoints: [],
             moonOrbs: []
+        },
+        {
+            id: 4,
+            name: 'Eclipse Challenge',
+            difficulty: 'Medium-Hard',
+            subtitle: 'Time your leaps between periodic lunar eclipses.',
+            theme: 'eclipse',
+            worldWidth: 2500,
+            energyMode: 'recharge',
+            maxEnergy: 100,
+            drainRate: 25,
+            rechargeRate: 18,
+            hasTimerPressure: true,
+            eclipse: { enabled: true, clearDuration: 7.5, warnDuration: 2.5, darkDuration: 3.0 },
+            spawn: { x: 60, y: 520 },
+            portal: { x: 2385, y: 251 },
+            tutorials: [
+                { minX: 0, maxX: 460, text: 'Watch the Eclipse Banner! During Total Eclipse, hidden platforms vanish until light returns.' }
+            ],
+            platforms: [
+                { x: 0, y: 580, w: 260, h: 95, type: 'solid', style: 'obsidian' },
+                { x: 325, y: 520, w: 92, h: 22, type: 'hidden' },
+                { x: 480, y: 455, w: 88, h: 22, type: 'hidden' },
+                { x: 630, y: 455, w: 170, h: 24, type: 'solid', style: 'obsidian' },
+                { x: 865, y: 395, w: 95, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 1025, y: 340, w: 86, h: 22, type: 'hidden' },
+                { x: 1180, y: 395, w: 200, h: 24, type: 'solid', style: 'obsidian' },
+                { x: 1445, y: 345, w: 88, h: 22, type: 'hidden' },
+                { x: 1600, y: 290, w: 86, h: 22, type: 'hidden' },
+                { x: 1750, y: 335, w: 175, h: 24, type: 'solid', style: 'obsidian' },
+                { x: 1990, y: 285, w: 88, h: 22, type: 'hidden' },
+                { x: 2140, y: 325, w: 92, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 2290, y: 325, w: 210, h: 350, type: 'solid', style: 'obsidian' }
+            ],
+            crystals: [
+                { x: 371, y: 475 },
+                { x: 912, y: 350 },
+                { x: 1280, y: 330 },
+                { x: 1643, y: 245 },
+                { x: 2034, y: 240 }
+            ],
+            blockers: [
+                { x: 640, y: 417, endX: 765, endY: 417, speed: 140, kind: 'wraith' },
+                { x: 1135, y: 245, endX: 1135, endY: 410, speed: 145, kind: 'sentinel' },
+                { x: 1760, y: 297, endX: 1890, endY: 297, speed: 155, kind: 'wraith' }
+            ],
+            hazards: [
+                { x: 1255, y: 379, w: 46, h: 16 }
+            ],
+            checkpoints: [],
+            moonOrbs: []
         }
     ];
 })(window);

@@ -120,5 +120,61 @@
         }
     }
 
+    class EclipseCycle {
+        constructor(config) {
+            this.enabled = Boolean(config && config.enabled);
+            this.clearDuration = (config && config.clearDuration) || 7.5;
+            this.warnDuration = (config && config.warnDuration) || 2.5;
+            this.darkDuration = (config && config.darkDuration) || 3.0;
+            this.timer = 0;
+            this.factor = 0;
+            this.phase = 'clear'; // 'clear' | 'warning' | 'eclipse'
+        }
+
+        reset() {
+            this.timer = 0;
+            this.factor = 0;
+            this.phase = 'clear';
+        }
+
+        update(dt) {
+            if (!this.enabled) {
+                this.factor = 0;
+                this.phase = 'clear';
+                return;
+            }
+            const total = this.clearDuration + this.warnDuration + this.darkDuration;
+            this.timer = (this.timer + dt) % total;
+
+            if (this.timer < this.clearDuration) {
+                this.phase = 'clear';
+                this.factor = Math.max(0, this.factor - dt * 2.5);
+            } else if (this.timer < this.clearDuration + this.warnDuration) {
+                this.phase = 'warning';
+                const t = (this.timer - this.clearDuration) / this.warnDuration;
+                this.factor = 0.15 + t * 0.45;
+            } else {
+                this.phase = 'eclipse';
+                const elapsedDark = this.timer - (this.clearDuration + this.warnDuration);
+                if (elapsedDark > this.darkDuration - 0.6) {
+                    this.factor = Math.max(0.2, 1 - (elapsedDark - (this.darkDuration - 0.6)) / 0.6 * 0.8);
+                } else {
+                    this.factor = Math.min(1, this.factor + dt * 4);
+                }
+            }
+        }
+
+        getBannerText() {
+            if (!this.enabled || this.phase === 'clear') return '';
+            if (this.phase === 'warning') {
+                const left = Math.ceil(this.clearDuration + this.warnDuration - this.timer);
+                return `Lunar Eclipse approaching in ${left}s — reach solid ground!`;
+            }
+            const left = Math.ceil(this.clearDuration + this.warnDuration + this.darkDuration - this.timer);
+            return `TOTAL ECLIPSE (${left}s) — Moonlight temporarily suppressed!`;
+        }
+    }
+
     MoonWizard.MoonlightSystem = MoonlightSystem;
+    MoonWizard.EclipseCycle = EclipseCycle;
 })(window);
