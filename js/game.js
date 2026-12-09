@@ -20,6 +20,7 @@
             this.background = MoonWizard.BackgroundRenderer
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
+            this.input = MoonWizard.InputManager ? new MoonWizard.InputManager() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.ui = MoonWizard.UIManager ? new MoonWizard.UIManager(this) : null;
         }
@@ -70,8 +71,18 @@
             if (this.background) {
                 this.background.update(dt);
             }
-            if (this.wizard && this.state === 'PLAYING') {
+            if (this.wizard && this.state === 'PLAYING' && this.input) {
+                const moveDir = this.input.getMoveDirection();
+                this.wizard.applyHorizontalInput(dt, moveDir);
+                this.wizard.x = MoonWizard.UTILS.clamp(
+                    this.wizard.x + this.wizard.vx * dt,
+                    0,
+                    this.width - this.wizard.w
+                );
                 this.wizard.updateAnimation(dt, false);
+            }
+            if (this.input) {
+                this.input.endFrame();
             }
         }
 

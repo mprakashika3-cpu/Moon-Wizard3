@@ -51,6 +51,22 @@
             this.castGlow = MoonWizard.UTILS.lerp(this.castGlow, targetGlow, Math.min(1, dt * 10));
         }
 
+        applyHorizontalInput(dt, moveDir) {
+            const cfg = MoonWizard.CONFIG;
+            if (moveDir !== 0) {
+                this.facing = moveDir;
+                this.vx += moveDir * cfg.PLAYER_ACCEL * dt;
+                this.vx = MoonWizard.UTILS.clamp(this.vx, -cfg.PLAYER_SPEED, cfg.PLAYER_SPEED);
+            } else {
+                const decel = cfg.PLAYER_FRICTION * dt;
+                if (Math.abs(this.vx) <= decel) {
+                    this.vx = 0;
+                } else {
+                    this.vx -= Math.sign(this.vx) * decel;
+                }
+            }
+        }
+
         render(ctx, cameraX, moonlightActive) {
             // Invulnerability blink
             if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) {
