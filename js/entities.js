@@ -538,6 +538,211 @@
         }
     }
 
+    class LunarGuardian {
+        constructor(config) {
+            this.homeX = config.x;
+            this.homeY = config.y;
+            this.x = config.x;
+            this.y = config.y;
+            this.r = 34;
+            this.seals = (config.seals || []).map((s) => ({ x: s.x, y: s.y, broken: false }));
+            this.bolts = [];
+            this.fireTimer = 2.0;
+            this.fireInterval = config.fireInterval || 2.5;
+            this.defeated = false;
+            this.defeatAnim = 0;
+        }
+
+        getRemainingSeals() {
+            return this.seals.filter((s) => !s.broken).length;
+        }
+
+        update(dt, wizard, elapsed) {
+            if (this.defeated) {
+                this.defeatAnim = Math.min(1, this.defeatAnim + dt * 1.5);
+                this.bolts.length = 0;
+                return { sealBroken: false, guardianDefeated: false, hitPlayer: false };
+            }
+
+            // Hover in celestial figure-8 above arena
+            this.x = this.homeX + Math.sin(elapsed * 1.15) * 110;
+            this.y = this.homeY + Math.sin(elapsed * 2.3) * 26;
+
+            let sealBroken = false;
+            let guardianDefeated = false;
+
+            // Check wizard touching Lunar Seals
+            for (const s of this.seals) {
+                if (!s.broken && MoonWizard.UTILS.circleRectIntersects(s.x, s.y, 18, wizard)) {
+                    s.broken = true;
+                    sealBroken = true;
+                    if (this.getRemainingSeals() === 0) {
+                        this.defeated = true;
+                        guardianDefeated = true;
+                    }
+                }
+            }
+
+            // Fire shadow crescent bolts when wizard is near arena
+            if (!this.defeated && wizard.x > this.homeX - 450) {
+                this.fireTimer -= dt;
+                if (this.fireTimer <= 0) {
+                    this.fireTimer = this.fireInterval;
+                    const dx = wizard.x + wizard.w * 0.5 - this.x;
+                    const dy = wizard.y + wizard.h * 0.5 - this.y;
+                    const len = Math.max(1, Math.hypot(dx, dy));
+                    const speed = 250;
+                    this.bolts.push({
+                        x: this.x,
+                        y: this.y,
+                        vx: (dx / len) * speed,
+                        vy: (dy / len) * speed,
+                        r: 9,
+                        life: 4.5
+                    });
+                }
+            }
+
+            // Update bolts & check hit
+            let hitPlayer = false;
+            for (let i = this.bolts.length - 1; i >= 0; i--) {
+                const b = this.bolts[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+                if (b.life <= 0) {
+                    this.bolts.splice(i, 1);
+                    continue;
+                }
+                if (
+                    wizard.invulnTimer <= 0 &&
+                    MoonWizard.UTILS.circleRectIntersects(b.x, b.y, b.r - 2, wizard)
+                ) {
+                    hitPlayer = true;
+                    this.bolts.splice(i, 1);
+                }
+            }
+
+            return { sealBroken, guardianDefeated, hitPlayer };
+        }
+
+        render(ctx, cameraX, elapsed, portal) {
+            // Render Lunar Seals
+            for (const s of this.seals) {
+                if (s.broken) continue;
+                const sx = s.x - cameraX;
+                if (sx < -50 || sx > MoonWizard.CONFIG.CANVAS_WIDTH + 50) continue;
+                const sy = s.y + Math.sin(elapsed * 4 + s.x) * 4;
+                ctx.save();
+                const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 24);
+                glow.addColorStop(0, 'rgba(255, 86, 126, 0.85)');
+                glow.addColorStop(1, 'rgba(157, 108, 255, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ffd86b';
+                ctx.fillStyle = '#ff4f79';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Portal Seal Barrier if Guardian alive
+            if (!this.defeated && portal) {
+                const px = portal.x - cameraX + portal.w * 0.5;
+                const py = portal.y + portal.h * 0.5;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 79, 121, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([7, 5]);
+                ctx.beginPath();
+                ctx.arc(px, py, 44, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = '#ffd5e0';
+                ctx.font = 'bold 12px Segoe UI, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`SEALED (${this.getRemainingSeals()} LEFT)`, px, portal.y - 12);
+                ctx.restore();
+            }
+
+            // Render Bolts
+            for (const b of this.bolts) {
+                const bx = b.x - cameraX;
+                ctx.save();
+                ctx.fillStyle = '#ff567e';
+                ctx.shadowColor = '#ff4f79';
+                ctx.shadowBlur = 14;
+                ctx.beginPath();
+                ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff0f5';
+                ctx.beginPath();
+                ctx.arc(bx, b.y, b.r * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (this.defeated && this.defeatAnim >= 1) return;
+
+            // Render Guardian Construct
+            const gx = this.x - cameraX;
+            if (gx < -120 || gx > MoonWizard.CONFIG.CANVAS_WIDTH + 120) return;
+
+            ctx.save();
+            ctx.globalAlpha = this.defeated ? 1 - this.defeatAnim : 1;
+            ctx.translate(gx, this.y);
+
+            // Outer celestial halo
+            const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 62);
+            aura.addColorStop(0, 'rgba(157, 108, 255, 0.55)');
+            aura.addColorStop(0.6, 'rgba(255, 79, 121, 0.3)');
+            aura.addColorStop(1, 'rgba(255, 79, 121, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, 0, 62, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orbiting rune ring
+            ctx.strokeStyle = '#ffd86b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 44, 16, Math.sin(elapsed * 1.4) * 0.35, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Armored crescent core
+            ctx.fillStyle = '#241145';
+            ctx.strokeStyle = '#ff6d94';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, -36);
+            ctx.lineTo(30, -8);
+            ctx.lineTo(20, 30);
+            ctx.lineTo(0, 20);
+            ctx.lineTo(-20, 30);
+            ctx.lineTo(-30, -8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Guardian Crown & Eye
+            ctx.fillStyle = '#ffd86b';
+            ctx.beginPath();
+            ctx.arc(0, -4, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ff3b6b';
+            ctx.beginPath();
+            ctx.arc(0, -4, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+    }
+
     MoonWizard.Platform = Platform;
     MoonWizard.Portal = Portal;
     MoonWizard.MovingBlocker = MovingBlocker;
@@ -545,4 +750,5 @@
     MoonWizard.Crystal = Crystal;
     MoonWizard.Checkpoint = Checkpoint;
     MoonWizard.MoonOrb = MoonOrb;
+    MoonWizard.LunarGuardian = LunarGuardian;
 })(window);

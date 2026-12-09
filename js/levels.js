@@ -253,6 +253,81 @@
                 { x: 1795, y: 395 },
                 { x: 2245, y: 325 }
             ]
+        },
+        {
+            id: 6,
+            name: 'Final Lunar Trial',
+            difficulty: 'Very Hard',
+            subtitle: 'Shatter the Lunar Guardian seals and enter the Astral Portal.',
+            theme: 'sanctuary',
+            worldWidth: 2960,
+            energyMode: 'limited',
+            maxEnergy: 100,
+            drainRate: 22,
+            rechargeRate: 0,
+            hasTimerPressure: true,
+            eclipse: { enabled: true, clearDuration: 9.0, warnDuration: 2.5, darkDuration: 2.5 },
+            spawn: { x: 60, y: 520 },
+            portal: { x: 2850, y: 406 },
+            tutorials: [
+                { minX: 0, maxX: 460, text: 'The Final Lunar Trial combines every magic! Manage energy, eclipses, and crumbling bridges.' },
+                { minX: 2050, maxX: 2960, text: 'Lunar Guardian Arena! Touch all 3 Crimson Seals to shatter the Portal barrier!' }
+            ],
+            platforms: [
+                { x: 0, y: 580, w: 240, h: 95, type: 'solid', style: 'temple' },
+                { x: 300, y: 520, w: 92, h: 22, type: 'hidden' },
+                { x: 455, y: 460, w: 92, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 610, y: 410, w: 165, h: 24, type: 'solid', style: 'temple' },
+                { x: 840, y: 355, w: 88, h: 22, type: 'hidden' },
+                { x: 995, y: 305, w: 90, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 1150, y: 385, w: 210, h: 26, type: 'solid', style: 'temple' },
+                { x: 1425, y: 330, w: 88, h: 22, type: 'hidden' },
+                { x: 1580, y: 280, w: 88, h: 22, type: 'hidden' },
+                { x: 1735, y: 345, w: 90, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 1890, y: 405, w: 155, h: 24, type: 'solid', style: 'temple' },
+                // Final Guardian Sanctuary Arena
+                { x: 2110, y: 480, w: 850, h: 195, type: 'solid', style: 'temple' },
+                { x: 2260, y: 405, w: 115, h: 22, type: 'hidden' },
+                { x: 2465, y: 340, w: 120, h: 22, type: 'disappearing', crumbleDelay: 0.85 },
+                { x: 2665, y: 405, w: 115, h: 22, type: 'hidden' }
+            ],
+            crystals: [
+                { x: 501, y: 415 },
+                { x: 1040, y: 260 },
+                { x: 1624, y: 235 },
+                { x: 2490, y: 295 },
+                { x: 2752, y: 360 }
+            ],
+            blockers: [
+                { x: 620, y: 372, endX: 735, endY: 372, speed: 150, kind: 'wraith' },
+                { x: 1390, y: 235, endX: 1390, endY: 400, speed: 150, kind: 'sentinel' },
+                { x: 1900, y: 367, endX: 2010, endY: 367, speed: 160, kind: 'wraith' }
+            ],
+            hazards: [
+                { x: 1170, y: 369, w: 40, h: 16 },
+                { x: 2420, y: 464, w: 42, h: 16 },
+                { x: 2640, y: 464, w: 42, h: 16 }
+            ],
+            checkpoints: [
+                { x: 1235, y: 329 },
+                { x: 2140, y: 424 }
+            ],
+            moonOrbs: [
+                { x: 755, y: 375 },
+                { x: 1325, y: 350 },
+                { x: 2210, y: 445 },
+                { x: 2530, y: 445 }
+            ],
+            guardian: {
+                x: 2530,
+                y: 215,
+                fireInterval: 2.5,
+                seals: [
+                    { x: 2318, y: 360 },
+                    { x: 2530, y: 295 },
+                    { x: 2722, y: 360 }
+                ]
+            }
         }
     ];
 })(window);

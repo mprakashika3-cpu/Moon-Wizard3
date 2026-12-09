@@ -31,6 +31,7 @@
             this.hazards = [];
             this.checkpoints = [];
             this.moonOrbs = [];
+            this.guardian = null;
             this.activeRespawn = null;
             this.portal = null;
             this.crystalsCollected = 0;
@@ -66,6 +67,10 @@
             this.hazards = (levelData.hazards || []).map((cfg) => new MoonWizard.Hazard(cfg));
             this.checkpoints = (levelData.checkpoints || []).map((cfg) => new MoonWizard.Checkpoint(cfg));
             this.moonOrbs = (levelData.moonOrbs || []).map((cfg) => new MoonWizard.MoonOrb(cfg));
+            this.guardian =
+                levelData.guardian && MoonWizard.LunarGuardian
+                    ? new MoonWizard.LunarGuardian(levelData.guardian)
+                    : null;
             this.activeRespawn = { x: levelData.spawn.x, y: levelData.spawn.y };
             this.portal = new MoonWizard.Portal(levelData.portal.x, levelData.portal.y);
             if (this.moonlight) {
@@ -235,6 +240,20 @@
                     }
                 }
 
+                // Lunar Guardian (Level 6)
+                if (this.guardian) {
+                    const gEvents = this.guardian.update(dt, this.wizard, this.elapsed);
+                    if (gEvents.sealBroken && this.particles) {
+                        this.particles.emitBurst(this.wizard.x + this.wizard.w * 0.5, this.wizard.y, '#ffd86b', 22, 180, 0.7);
+                    }
+                    if (gEvents.guardianDefeated && this.particles) {
+                        this.particles.emitBurst(this.guardian.x, this.guardian.y, '#6de6ff', 42, 240, 1.0);
+                    }
+                    if (gEvents.hitPlayer) {
+                        this.respawnPlayer();
+                    }
+                }
+
                 // Smooth camera follow
                 const targetCam = MoonWizard.UTILS.clamp(
                     this.wizard.x + this.wizard.w * 0.5 - this.width * 0.38,
@@ -256,8 +275,9 @@
                     }
                 }
 
-                // Check portal reach
-                if (this.portal && MoonWizard.UTILS.aabbIntersects(this.wizard, this.portal)) {
+                // Check portal reach (unlocked unless guardian still holds seals)
+                const portalOpen = !this.guardian || this.guardian.defeated;
+                if (portalOpen && this.portal && MoonWizard.UTILS.aabbIntersects(this.wizard, this.portal)) {
                     this.returnToMenu();
                 }
 
@@ -309,6 +329,9 @@
                 }
                 for (const b of this.blockers) {
                     b.render(ctx, this.cameraX, this.elapsed);
+                }
+                if (this.guardian) {
+                    this.guardian.render(ctx, this.cameraX, this.elapsed, this.portal);
                 }
                 if (this.portal) {
                     this.portal.render(ctx, this.cameraX, this.elapsed);
