@@ -428,9 +428,121 @@
         }
     }
 
+    class Checkpoint {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.w = 28;
+            this.h = 56;
+            this.activated = false;
+        }
+
+        checkActivate(wizard) {
+            if (this.activated) return false;
+            if (MoonWizard.UTILS.aabbIntersects(this, wizard)) {
+                this.activated = true;
+                return true;
+            }
+            return false;
+        }
+
+        render(ctx, cameraX, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX + this.w < -60 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 60) return;
+
+            const cx = screenX + this.w * 0.5;
+            ctx.save();
+
+            // Obelisk base & pillar
+            ctx.fillStyle = '#2d2457';
+            ctx.strokeStyle = this.activated ? '#6de6ff' : '#7a6bb8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 12, this.y + this.h);
+            ctx.lineTo(cx - 8, this.y + 14);
+            ctx.lineTo(cx, this.y);
+            ctx.lineTo(cx + 8, this.y + 14);
+            ctx.lineTo(cx + 12, this.y + this.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Crystal flame / rune at apex
+            const glowColor = this.activated ? '#6de6ff' : '#9d6cff';
+            const pulse = this.activated ? 7 + Math.sin(elapsed * 6) * 1.5 : 4;
+            ctx.fillStyle = this.activated ? '#c6fbff' : '#8b77cc';
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = this.activated ? 18 : 6;
+            ctx.beginPath();
+            ctx.arc(cx, this.y + 16, pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    class MoonOrb {
+        constructor(config) {
+            this.x = config.x;
+            this.y = config.y;
+            this.r = 12;
+            this.cooldown = 0;
+            this.respawnTime = config.respawnTime || 4.0;
+        }
+
+        update(dt) {
+            if (this.cooldown > 0) {
+                this.cooldown = Math.max(0, this.cooldown - dt);
+            }
+        }
+
+        checkCollect(wizard) {
+            if (this.cooldown > 0) return false;
+            if (MoonWizard.UTILS.circleRectIntersects(this.x, this.y, this.r + 6, wizard)) {
+                this.cooldown = this.respawnTime;
+                return true;
+            }
+            return false;
+        }
+
+        render(ctx, cameraX, elapsed) {
+            const screenX = this.x - cameraX;
+            if (screenX < -40 || screenX > MoonWizard.CONFIG.CANVAS_WIDTH + 40) return;
+
+            ctx.save();
+            if (this.cooldown > 0) {
+                ctx.globalAlpha = 0.25;
+                ctx.strokeStyle = '#6de6ff';
+                ctx.setLineDash([3, 4]);
+                ctx.beginPath();
+                ctx.arc(screenX, this.y, 10, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+
+            const pulse = 1 + 0.14 * Math.sin(elapsed * 5 + this.x * 0.05);
+            const glow = ctx.createRadialGradient(screenX, this.y, 2, screenX, this.y, 20 * pulse);
+            glow.addColorStop(0, '#ffffff');
+            glow.addColorStop(0.45, 'rgba(109, 230, 255, 0.85)');
+            glow.addColorStop(1, 'rgba(109, 230, 255, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(screenX, this.y, 20 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#bff8ff';
+            ctx.beginPath();
+            ctx.arc(screenX, this.y, 7 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
     MoonWizard.Platform = Platform;
     MoonWizard.Portal = Portal;
     MoonWizard.MovingBlocker = MovingBlocker;
     MoonWizard.Hazard = Hazard;
     MoonWizard.Crystal = Crystal;
+    MoonWizard.Checkpoint = Checkpoint;
+    MoonWizard.MoonOrb = MoonOrb;
 })(window);

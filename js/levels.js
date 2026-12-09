@@ -182,6 +182,77 @@
             ],
             checkpoints: [],
             moonOrbs: []
+        },
+        {
+            id: 5,
+            name: 'Shadow Labyrinth',
+            difficulty: 'Hard',
+            subtitle: 'Plan every drop of lunar energy through the ancient maze.',
+            theme: 'labyrinth',
+            worldWidth: 2780,
+            energyMode: 'limited',
+            maxEnergy: 100,
+            drainRate: 20,
+            rechargeRate: 0,
+            hasTimerPressure: true,
+            spawn: { x: 60, y: 520 },
+            portal: { x: 2675, y: 231 },
+            tutorials: [
+                { minX: 0, maxX: 460, text: 'Limited Lunar Energy! Moonlight will not passively recharge — gather Cyan Moon Orbs & Crystals!' }
+            ],
+            platforms: [
+                { x: 0, y: 580, w: 260, h: 95, type: 'solid', style: 'obsidian' },
+                { x: 315, y: 520, w: 110, h: 22, type: 'hidden' },
+                { x: 485, y: 455, w: 120, h: 24, type: 'solid', style: 'obsidian' },
+                // Maze Branch 1 - Upper & Lower
+                { x: 660, y: 390, w: 110, h: 22, type: 'hidden' },
+                { x: 825, y: 335, w: 130, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 655, y: 530, w: 185, h: 24, type: 'solid', style: 'obsidian' },
+                { x: 895, y: 465, w: 100, h: 22, type: 'hidden' },
+                // Checkpoint 1 Sanctuary
+                { x: 1015, y: 400, w: 200, h: 26, type: 'solid', style: 'obsidian' },
+                // Maze Branch 2 - Separated by stone wall
+                { x: 1375, y: 365, w: 26, h: 165, type: 'solid', style: 'obsidian' },
+                { x: 1255, y: 335, w: 100, h: 22, type: 'hidden' },
+                { x: 1420, y: 285, w: 125, h: 22, type: 'solid', style: 'obsidian' },
+                { x: 1595, y: 350, w: 90, h: 22, type: 'hidden' },
+                { x: 1275, y: 485, w: 100, h: 22, type: 'hidden' },
+                { x: 1445, y: 485, w: 135, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                // Checkpoint 2 Sanctuary
+                { x: 1650, y: 430, w: 190, h: 26, type: 'solid', style: 'obsidian' },
+                // Final Gauntlet
+                { x: 1905, y: 375, w: 95, h: 22, type: 'hidden' },
+                { x: 2065, y: 320, w: 95, h: 22, type: 'disappearing', crumbleDelay: 0.65 },
+                { x: 2225, y: 360, w: 145, h: 24, type: 'solid', style: 'obsidian' },
+                { x: 2430, y: 305, w: 95, h: 22, type: 'hidden' },
+                { x: 2590, y: 305, w: 190, h: 370, type: 'solid', style: 'obsidian' }
+            ],
+            crystals: [
+                { x: 715, y: 345 },
+                { x: 745, y: 485 },
+                { x: 1512, y: 440 },
+                { x: 1482, y: 240 },
+                { x: 2335, y: 315 }
+            ],
+            blockers: [
+                { x: 665, y: 492, endX: 800, endY: 492, speed: 125, kind: 'wraith' },
+                { x: 1425, y: 247, endX: 1515, endY: 247, speed: 110, kind: 'wraith' },
+                { x: 1410, y: 390, endX: 1410, endY: 540, speed: 130, kind: 'sentinel' },
+                { x: 2028, y: 230, endX: 2028, endY: 395, speed: 140, kind: 'sentinel' }
+            ],
+            hazards: [
+                { x: 2270, y: 344, w: 46, h: 16 }
+            ],
+            checkpoints: [
+                { x: 1100, y: 344 },
+                { x: 1730, y: 374 }
+            ],
+            moonOrbs: [
+                { x: 890, y: 295 },
+                { x: 1165, y: 365 },
+                { x: 1795, y: 395 },
+                { x: 2245, y: 325 }
+            ]
         }
     ];
 })(window);

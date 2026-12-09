@@ -29,6 +29,9 @@
             this.crystals = [];
             this.blockers = [];
             this.hazards = [];
+            this.checkpoints = [];
+            this.moonOrbs = [];
+            this.activeRespawn = null;
             this.portal = null;
             this.crystalsCollected = 0;
             this.currentLevel = null;
@@ -61,6 +64,9 @@
             this.crystalsCollected = 0;
             this.blockers = (levelData.blockers || []).map((cfg) => new MoonWizard.MovingBlocker(cfg));
             this.hazards = (levelData.hazards || []).map((cfg) => new MoonWizard.Hazard(cfg));
+            this.checkpoints = (levelData.checkpoints || []).map((cfg) => new MoonWizard.Checkpoint(cfg));
+            this.moonOrbs = (levelData.moonOrbs || []).map((cfg) => new MoonWizard.MoonOrb(cfg));
+            this.activeRespawn = { x: levelData.spawn.x, y: levelData.spawn.y };
             this.portal = new MoonWizard.Portal(levelData.portal.x, levelData.portal.y);
             if (this.moonlight) {
                 this.moonlight.configure(levelData);
@@ -93,13 +99,18 @@
 
         respawnPlayer() {
             if (!this.currentLevel || !this.wizard) return;
-            this.wizard.reset(this.currentLevel.spawn.x, this.currentLevel.spawn.y);
+            const spawn = this.activeRespawn || this.currentLevel.spawn;
+            this.wizard.reset(spawn.x, spawn.y);
             this.wizard.invulnTimer = 1.2;
             if (this.moonlight) {
                 this.moonlight.deactivate();
                 this.moonlight.restoreFull();
             }
-            this.cameraX = 0;
+            this.cameraX = MoonWizard.UTILS.clamp(
+                spawn.x - this.width * 0.35,
+                0,
+                Math.max(0, this.currentLevel.worldWidth - this.width)
+            );
         }
 
         returnToMenu() {
@@ -159,6 +170,9 @@
                 for (const b of this.blockers) {
                     b.update(dt);
                 }
+                for (const orb of this.moonOrbs) {
+                    orb.update(dt);
+                }
                 const moveDir = this.input.getMoveDirection();
                 const jumpPressed = this.input.wasJumpPressed();
                 const events = this.wizard.updatePhysics(
@@ -196,11 +210,28 @@
                 for (const c of this.crystals) {
                     if (c.checkCollect(this.wizard)) {
                         this.crystalsCollected += 1;
-                        if (this.moonlight) this.moonlight.restore(20);
+                        if (this.moonlight) this.moonlight.restore(25);
                         if (this.particles) this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
                         if (this.ui && this.ui.hudCrystals) {
                             this.ui.hudCrystals.textContent = `${this.crystalsCollected} / ${this.crystals.length}`;
                         }
+                    }
+                }
+
+                // Collect Moon Orbs (restore lunar energy)
+                for (const orb of this.moonOrbs) {
+                    if (orb.checkCollect(this.wizard)) {
+                        if (this.moonlight) this.moonlight.restore(45);
+                        if (this.particles) this.particles.emitBurst(orb.x, orb.y, '#6de6ff', 14, 140, 0.5);
+                    }
+                }
+
+                // Checkpoints
+                for (const cp of this.checkpoints) {
+                    if (cp.checkActivate(this.wizard)) {
+                        this.activeRespawn = { x: cp.x, y: cp.y + cp.h - this.wizard.h };
+                        if (this.moonlight) this.moonlight.restoreFull();
+                        if (this.particles) this.particles.emitBurst(cp.x + cp.w * 0.5, cp.y + 16, '#6de6ff', 20, 160, 0.65);
                     }
                 }
 
@@ -266,6 +297,12 @@
                 }
                 for (const h of this.hazards) {
                     h.render(ctx, this.cameraX, this.elapsed);
+                }
+                for (const cp of this.checkpoints) {
+                    cp.render(ctx, this.cameraX, this.elapsed);
+                }
+                for (const orb of this.moonOrbs) {
+                    orb.render(ctx, this.cameraX, this.elapsed);
                 }
                 for (const c of this.crystals) {
                     c.render(ctx, this.cameraX, this.elapsed);
