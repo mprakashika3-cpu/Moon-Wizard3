@@ -64,6 +64,27 @@
             if (this.headerMenuBtn) this.headerMenuBtn.classList.toggle('hidden', !visible);
         }
 
+        updateMoonlightHUD(moonlight) {
+            if (!moonlight) return;
+            const pct = Math.round(moonlight.getRatio() * 100);
+            if (this.hudEnergyFill) {
+                this.hudEnergyFill.style.width = `${pct}%`;
+                this.hudEnergyFill.style.opacity = pct < 15 ? '0.6' : '1';
+            }
+            if (this.hudMoonState) {
+                if (moonlight.suppressedByEclipse) {
+                    this.hudMoonState.textContent = 'ECLIPSED';
+                    this.hudMoonState.className = 'moon-badge off';
+                } else if (moonlight.active) {
+                    this.hudMoonState.textContent = moonlight.mode === 'unlimited' ? 'RADIANT ∞' : 'ACTIVE';
+                    this.hudMoonState.className = 'moon-badge on';
+                } else {
+                    this.hudMoonState.textContent = 'DORMANT';
+                    this.hudMoonState.className = 'moon-badge off';
+                }
+            }
+        }
+
         clearOverlay() {
             if (!this.overlayLayer) return;
             this.overlayLayer.innerHTML = '';

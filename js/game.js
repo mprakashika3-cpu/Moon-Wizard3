@@ -21,6 +21,7 @@
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
             this.input = MoonWizard.InputManager ? new MoonWizard.InputManager() : null;
+            this.moonlight = MoonWizard.MoonlightSystem ? new MoonWizard.MoonlightSystem() : null;
             this.wizard = MoonWizard.Wizard ? new MoonWizard.Wizard(100, 500) : null;
             this.platforms = MoonWizard.Platform
                 ? [
@@ -79,6 +80,16 @@
                 this.background.update(dt);
             }
             if (this.wizard && this.state === 'PLAYING' && this.input) {
+                if (this.input.wasMoonlightPressed() && this.moonlight) {
+                    this.moonlight.toggle();
+                }
+                if (this.moonlight) {
+                    this.moonlight.update(dt, 0);
+                }
+                const moonOn = this.moonlight ? this.moonlight.active : false;
+                for (const p of this.platforms) {
+                    p.update(dt, moonOn);
+                }
                 const moveDir = this.input.getMoveDirection();
                 const jumpPressed = this.input.wasJumpPressed();
                 this.wizard.updatePhysics(
@@ -87,8 +98,11 @@
                     jumpPressed,
                     this.platforms,
                     this.width,
-                    false
+                    moonOn
                 );
+                if (this.ui) {
+                    this.ui.updateMoonlightHUD(this.moonlight);
+                }
             }
             if (this.input) {
                 this.input.endFrame();
@@ -97,19 +111,23 @@
 
         render() {
             const ctx = this.ctx;
+            const moonOn = this.state === 'PLAYING' && this.moonlight ? this.moonlight.active : Math.sin(this.elapsed) > 0;
             if (this.background) {
                 this.background.render(ctx, 0, {
                     theme: 'forest',
-                    moonlightActive: Math.sin(this.elapsed) > 0,
+                    moonlightActive: moonOn,
                     eclipseFactor: 0
                 });
             }
             if (this.state === 'PLAYING') {
+                if (this.moonlight) {
+                    this.moonlight.renderWave(ctx, this.wizard, 0);
+                }
                 for (const p of this.platforms) {
-                    p.render(ctx, 0, false, this.elapsed);
+                    p.render(ctx, 0, moonOn, this.elapsed);
                 }
                 if (this.wizard) {
-                    this.wizard.render(ctx, 0, false);
+                    this.wizard.render(ctx, 0, moonOn);
                 }
             }
         }
