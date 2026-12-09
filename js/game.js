@@ -19,6 +19,7 @@
             this.saveData = this.loadSaveData();
             this.transitionAlpha = 0;
             this.victoryBurstTimer = 0;
+            this.shakeTimer = 0;
             this.background = MoonWizard.BackgroundRenderer
                 ? new MoonWizard.BackgroundRenderer(this.width, this.height)
                 : null;
@@ -165,7 +166,9 @@
         respawnPlayer() {
             if (!this.currentLevel || !this.wizard) return;
             this.lives = Math.max(0, this.lives - 1);
+            this.shakeTimer = 0.28;
             if (this.lives <= 0) {
+                if (MoonWizard.audio) MoonWizard.audio.playGameOver();
                 this.state = 'GAME_OVER';
                 if (this.input) this.input.clearAll();
                 if (this.ui) {
@@ -186,6 +189,7 @@
                 }
                 return;
             }
+            if (MoonWizard.audio) MoonWizard.audio.playHurt();
             const spawn = this.activeRespawn || this.currentLevel.spawn;
             this.wizard.reset(spawn.x, spawn.y);
             this.wizard.invulnTimer = 1.4;
@@ -240,9 +244,11 @@
             if (this.currentLevel.id >= 6) {
                 this.state = 'VICTORY';
                 this.victoryBurstTimer = 0;
+                if (MoonWizard.audio) MoonWizard.audio.playVictory();
                 if (this.ui) this.ui.showFinalVictory(summary);
             } else {
                 this.state = 'LEVEL_COMPLETE';
+                if (MoonWizard.audio) MoonWizard.audio.playLevelComplete();
                 if (this.ui) this.ui.showLevelComplete(this.currentLevel, summary);
             }
         }
@@ -271,6 +277,9 @@
             this.elapsed += dt;
             if (this.transitionAlpha > 0) {
                 this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.2);
+            }
+            if (this.shakeTimer > 0) {
+                this.shakeTimer = Math.max(0, this.shakeTimer - dt);
             }
             if (this.background) {
                 this.background.update(dt);
@@ -305,6 +314,9 @@
                 if (this.input.wasMoonlightPressed() && this.moonlight) {
                     const prev = this.moonlight.active;
                     const toggled = this.moonlight.toggle();
+                    if (toggled && MoonWizard.audio) {
+                        MoonWizard.audio.playMoonlight(this.moonlight.active);
+                    }
                     if (toggled && !prev && this.moonlight.active && this.particles) {
                         for (const p of this.platforms) {
                             if (p.type === 'hidden') this.particles.emitPlatformReveal(p);
@@ -375,6 +387,7 @@
                     if (c.checkCollect(this.wizard)) {
                         this.crystalsCollected += 1;
                         this.levelScore += MoonWizard.CONFIG.CRYSTAL_SCORE;
+                        if (MoonWizard.audio) MoonWizard.audio.playCrystal();
                         if (this.moonlight) this.moonlight.restore(25);
                         if (this.particles) {
                             this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
@@ -386,6 +399,7 @@
                 // Collect Moon Orbs (restore lunar energy)
                 for (const orb of this.moonOrbs) {
                     if (orb.checkCollect(this.wizard)) {
+                        if (MoonWizard.audio) MoonWizard.audio.playOrb();
                         if (this.moonlight) this.moonlight.restore(45);
                         if (this.particles) {
                             this.particles.emitBurst(orb.x, orb.y, '#6de6ff', 14, 140, 0.5);
@@ -399,6 +413,7 @@
                     if (cp.checkActivate(this.wizard)) {
                         this.activeRespawn = { x: cp.x, y: cp.y + cp.h - this.wizard.h };
                         this.levelScore += 100;
+                        if (MoonWizard.audio) MoonWizard.audio.playCheckpoint();
                         if (this.moonlight) this.moonlight.restoreFull();
                         if (this.particles) {
                             this.particles.emitBurst(cp.x + cp.w * 0.5, cp.y + 16, '#6de6ff', 20, 160, 0.65);
@@ -412,6 +427,7 @@
                     const gEvents = this.guardian.update(dt, this.wizard, this.elapsed);
                     if (gEvents.sealBroken) {
                         this.levelScore += 250;
+                        if (MoonWizard.audio) MoonWizard.audio.playCrystal();
                         if (this.particles) {
                             this.particles.emitBurst(this.wizard.x + this.wizard.w * 0.5, this.wizard.y, '#ffd86b', 22, 180, 0.7);
                             this.particles.emitText(this.wizard.x + 15, this.wizard.y - 16, 'SEAL SHATTERED +250', '#ffd86b');
@@ -419,6 +435,7 @@
                     }
                     if (gEvents.guardianDefeated && this.particles) {
                         this.levelScore += 400;
+                        if (MoonWizard.audio) MoonWizard.audio.playCheckpoint();
                         this.particles.emitBurst(this.guardian.x, this.guardian.y, '#6de6ff', 42, 240, 1.0);
                         this.particles.emitText(this.guardian.x, this.guardian.y - 25, 'GUARDIAN DEFEATED!', '#6de6ff');
                     }
@@ -455,6 +472,9 @@
                 }
 
                 if (this.particles) {
+                    if (events && events.jumped && MoonWizard.audio) {
+                        MoonWizard.audio.playJump();
+                    }
                     if (events && (events.jumped || events.landed)) {
                         this.particles.emitStepDust(this.wizard.x + this.wizard.w * 0.5, this.wizard.y + this.wizard.h);
                     }
@@ -479,6 +499,10 @@
 
         render() {
             const ctx = this.ctx;
+            const shakeX = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+            const shakeY = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+            ctx.save();
+            ctx.translate(shakeX, shakeY);
             const moonOn = this.state === 'PLAYING' && this.moonlight ? this.moonlight.active : Math.sin(this.elapsed) > 0;
             const theme = (this.currentLevel && this.currentLevel.theme) || 'forest';
             const eclipseFactor = this.state === 'PLAYING' && this.eclipse ? this.eclipse.factor : 0;
@@ -531,6 +555,7 @@
                 ctx.fillRect(0, 0, this.width, this.height);
                 ctx.restore();
             }
+            ctx.restore();
         }
     }
 
