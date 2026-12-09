@@ -211,8 +211,8 @@
                 { x: 895, y: 465, w: 100, h: 22, type: 'hidden' },
                 // Checkpoint 1 Sanctuary
                 { x: 1015, y: 400, w: 200, h: 26, type: 'solid', style: 'obsidian' },
-                // Maze Branch 2 - Separated by stone wall
-                { x: 1375, y: 365, w: 26, h: 165, type: 'solid', style: 'obsidian' },
+                // Maze Branch 2 - Separated by suspended rune barrier (clear upper & lower routes)
+                { x: 1365, y: 365, w: 40, h: 32, type: 'solid', style: 'obsidian' },
                 { x: 1255, y: 335, w: 100, h: 22, type: 'hidden' },
                 { x: 1420, y: 285, w: 125, h: 22, type: 'solid', style: 'obsidian' },
                 { x: 1595, y: 350, w: 90, h: 22, type: 'hidden' },

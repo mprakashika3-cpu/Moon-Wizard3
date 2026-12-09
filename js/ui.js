@@ -219,7 +219,7 @@
             if (backBtn) {
                 backBtn.addEventListener('click', () => {
                     if (MoonWizard.audio) MoonWizard.audio.playClick();
-                    this.showMainMenu(saveData);
+                    this.game.returnToMenu();
                 });
             }
 

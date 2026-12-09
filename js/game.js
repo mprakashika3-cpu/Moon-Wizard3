@@ -257,6 +257,8 @@
             this.state = 'MENU';
             if (this.input) this.input.clearAll();
             if (this.ui) {
+                if (this.ui.hudTutorial) this.ui.hudTutorial.classList.add('hidden');
+                if (this.ui.hudEclipseBanner) this.ui.hudEclipseBanner.classList.add('hidden');
                 this.ui.showMainMenu(this.saveData);
             }
         }
