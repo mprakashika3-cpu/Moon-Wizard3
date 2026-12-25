@@ -50,7 +50,7 @@
         }
 
         loadSaveData() {
-            const fallback = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {} };
+            const fallback = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {}, levelStars: {}, levelBestTimes: {} };
             try {
                 const raw = global.localStorage.getItem(MoonWizard.CONFIG.STORAGE_KEY);
                 if (!raw) return fallback;
@@ -58,7 +58,9 @@
                 return {
                     unlockedLevel: MoonWizard.UTILS.clamp(Number(parsed.unlockedLevel) || 1, 1, 6),
                     bestTotalScore: Number(parsed.bestTotalScore) || 0,
-                    levelScores: parsed.levelScores && typeof parsed.levelScores === 'object' ? parsed.levelScores : {}
+                    levelScores: parsed.levelScores && typeof parsed.levelScores === 'object' ? parsed.levelScores : {},
+                    levelStars: parsed.levelStars && typeof parsed.levelStars === 'object' ? parsed.levelStars : {},
+                    levelBestTimes: parsed.levelBestTimes && typeof parsed.levelBestTimes === 'object' ? parsed.levelBestTimes : {}
                 };
             } catch (_) {
                 return fallback;
@@ -230,6 +232,17 @@
             if (levelTotal > prevBest) {
                 this.saveData.levelScores[this.currentLevel.id] = levelTotal;
             }
+            let stars = 1;
+            if (this.lives >= 2) stars += 1;
+            if ((this.crystals.length === 0 && this.levelTimer <= 45) || perfectCrystals) stars += 1;
+            const prevStars = this.saveData.levelStars[this.currentLevel.id] || 0;
+            if (stars > prevStars) {
+                this.saveData.levelStars[this.currentLevel.id] = stars;
+            }
+            const prevTime = this.saveData.levelBestTimes[this.currentLevel.id];
+            if (prevTime === undefined || this.levelTimer < prevTime) {
+                this.saveData.levelBestTimes[this.currentLevel.id] = Math.round(this.levelTimer);
+            }
             if (this.currentLevel.id < 6 && this.saveData.unlockedLevel < this.currentLevel.id + 1) {
                 this.saveData.unlockedLevel = this.currentLevel.id + 1;
             }
@@ -244,6 +257,7 @@
                 crystals: this.crystalsCollected,
                 totalCrystals: this.crystals.length,
                 perfectCrystals,
+                stars,
                 levelTotal,
                 totalRunScore: this.totalRunScore
             };

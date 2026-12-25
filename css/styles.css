@@ -551,9 +551,24 @@ body {
 }
 
 .level-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     font-size: 0.76rem;
     font-weight: 700;
     color: var(--accent-purple);
+}
+
+.level-stars,
+.modal-stars {
+    color: var(--accent-gold);
+    letter-spacing: 0.12em;
+}
+
+.modal-stars {
+    font-size: 1.55rem;
+    margin-bottom: 6px;
+    text-shadow: 0 0 12px rgba(255, 216, 107, 0.45);
 }
 
 .modal-card {

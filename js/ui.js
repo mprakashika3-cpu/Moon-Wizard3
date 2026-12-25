@@ -181,11 +181,19 @@
             const unlocked = (saveData && saveData.unlockedLevel) || 1;
             const levelMeta = (MoonWizard.LEVELS && MoonWizard.LEVELS.length ? MoonWizard.LEVELS : DEFAULT_LEVEL_PREVIEWS);
             const scores = (saveData && saveData.levelScores) || {};
+            const starsMap = (saveData && saveData.levelStars) || {};
+            const timesMap = (saveData && saveData.levelBestTimes) || {};
 
             const cardsHtml = levelMeta
                 .map((lvl) => {
                     const isUnlocked = lvl.id <= unlocked;
                     const best = scores[lvl.id] || 0;
+                    const stars = starsMap[lvl.id] || 0;
+                    const bestTime = timesMap[lvl.id];
+                    const starStr = isUnlocked ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
+                    const footText = isUnlocked
+                        ? (best > 0 ? `Best: ${best}${bestTime !== undefined ? ' · ' + MoonWizard.UTILS.formatTime(bestTime) : ''}` : 'Ready')
+                        : '🔒 Locked';
                     return `
                         <button
                             class="level-card ${isUnlocked ? 'unlocked' : 'locked'}"
@@ -200,7 +208,8 @@
                             <div class="level-card-title">${lvl.name}</div>
                             <p class="level-card-desc">${lvl.desc || lvl.subtitle || ''}</p>
                             <div class="level-card-foot">
-                                <span>${isUnlocked ? (best > 0 ? 'Best: ' + best : 'Ready') : '🔒 Locked'}</span>
+                                <span>${footText}</span>
+                                ${isUnlocked ? `<span class="level-stars">${starStr}</span>` : ''}
                             </div>
                         </button>
                     `;
@@ -275,10 +284,13 @@
         }
 
         showLevelComplete(levelData, summary) {
+            const stars = summary.stars || 1;
+            const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
             this.renderOverlay(`
                 <section class="menu-card modal-card" role="dialog" aria-label="Level Complete">
                     <div class="menu-emblem">✦ TRIAL COMPLETE ✦</div>
                     <h2 class="modal-title">${levelData.name} Cleared!</h2>
+                    <div class="modal-stars" aria-label="${stars} out of 3 stars">${starStr}</div>
                     <p class="menu-subtitle">The Astral Portal resonates with your lunar mastery.${summary.perfectCrystals ? ' <strong style="color: #ffd86b;">★ All Crystals Collected! (+250)</strong>' : ''}</p>
 
                     <div class="modal-stats">
