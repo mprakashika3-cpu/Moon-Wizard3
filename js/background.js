@@ -70,6 +70,8 @@
             this.stars = this.createStars(110);
             this.motes = this.createMotes(34);
             this.clouds = this.createClouds(7);
+            this.shootingStars = [];
+            this.shootingStarTimer = 2.5;
             this.moonPulse = 0;
         }
 
@@ -136,6 +138,28 @@
                 if (m.x < -10) m.x = this.width + 10;
                 if (m.x > this.width + 10) m.x = -10;
             }
+
+            this.shootingStarTimer -= dt;
+            if (this.shootingStarTimer <= 0) {
+                this.shootingStarTimer = 3.5 + Math.random() * 4.5;
+                this.shootingStars.push({
+                    x: 180 + Math.random() * (this.width - 220),
+                    y: 25 + Math.random() * 140,
+                    vx: -420 - Math.random() * 180,
+                    vy: 150 + Math.random() * 90,
+                    life: 0.55,
+                    maxLife: 0.55
+                });
+            }
+            for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+                const s = this.shootingStars[i];
+                s.life -= dt;
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (s.life <= 0) {
+                    this.shootingStars.splice(i, 1);
+                }
+            }
         }
 
         render(ctx, cameraX, options = {}) {
@@ -163,6 +187,20 @@
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
+
+            // 2b. Shooting stars
+            ctx.save();
+            for (const s of this.shootingStars) {
+                const alpha = Math.max(0, s.life / s.maxLife);
+                ctx.globalAlpha = alpha * 0.85;
+                ctx.strokeStyle = '#dff9ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x - s.vx * 0.08, s.y - s.vy * 0.08);
+                ctx.stroke();
+            }
+            ctx.restore();
 
             // 3. Great Moon + Moonlight Halo + Eclipse Shadow
             const moonX = 960 - (cameraX * 0.03) % 180;
@@ -248,6 +286,17 @@
                 ctx.save();
                 ctx.fillStyle = 'rgba(109, 230, 255, 0.05)';
                 ctx.fillRect(0, 0, this.width, this.height);
+                const beamGrad = ctx.createLinearGradient(moonX, moonY, moonX - 380, this.height);
+                beamGrad.addColorStop(0, 'rgba(109, 230, 255, 0.09)');
+                beamGrad.addColorStop(1, 'rgba(109, 230, 255, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(moonX - 24, moonY + 20);
+                ctx.lineTo(moonX + 34, moonY + 20);
+                ctx.lineTo(moonX - 240, this.height);
+                ctx.lineTo(moonX - 520, this.height);
+                ctx.closePath();
+                ctx.fill();
                 ctx.restore();
             }
             if (eclipseFactor > 0.05) {
