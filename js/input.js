@@ -75,6 +75,14 @@
             );
         }
 
+        isJumpHeld() {
+            return (
+                this.isHeld('Space') ||
+                this.isHeld('KeyW') ||
+                this.isHeld('ArrowUp')
+            );
+        }
+
         wasMoonlightPressed() {
             return this.wasPressed('KeyE');
         }

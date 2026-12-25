@@ -353,13 +353,15 @@
                 }
                 const moveDir = this.input.getMoveDirection();
                 const jumpPressed = this.input.wasJumpPressed();
+                const jumpHeld = this.input.isJumpHeld ? this.input.isJumpHeld() : true;
                 const events = this.wizard.updatePhysics(
                     dt,
                     moveDir,
                     jumpPressed,
                     this.platforms,
                     this.currentLevel.worldWidth,
-                    moonOn
+                    moonOn,
+                    jumpHeld
                 );
 
                 // Blocker & hazard collision check

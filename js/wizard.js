@@ -22,6 +22,8 @@
             this.castGlow = 0;
             this.invulnTimer = 0;
             this.animTime = 0;
+            this.scaleX = 1;
+            this.scaleY = 1;
         }
 
         reset(x, y) {
@@ -35,9 +37,11 @@
             this.jumpBufferTimer = 0;
             this.walkCycle = 0;
             this.invulnTimer = 0;
+            this.scaleX = 1;
+            this.scaleY = 1;
         }
 
-        updatePhysics(dt, moveDir, jumpPressed, platforms, worldWidth, moonlightActive) {
+        updatePhysics(dt, moveDir, jumpPressed, platforms, worldWidth, moonlightActive, jumpHeld = true) {
             const cfg = MoonWizard.CONFIG;
 
             this.applyHorizontalInput(dt, moveDir);
@@ -61,7 +65,14 @@
                 this.grounded = false;
                 this.coyoteTimer = 0;
                 this.jumpBufferTimer = 0;
+                this.scaleX = 0.85;
+                this.scaleY = 1.18;
                 jumped = true;
+            }
+
+            // Variable jump height: cut upward velocity if jump key is released early
+            if (!jumpHeld && this.vy < -160) {
+                this.vy = Math.max(-160, this.vy * Math.pow(0.08, dt));
             }
 
             // Gravity
@@ -111,6 +122,12 @@
             }
 
             const landed = !wasGrounded && this.grounded;
+            if (landed) {
+                this.scaleX = 1.18;
+                this.scaleY = 0.84;
+            }
+            this.scaleX = MoonWizard.UTILS.lerp(this.scaleX, 1, Math.min(1, dt * 14));
+            this.scaleY = MoonWizard.UTILS.lerp(this.scaleY, 1, Math.min(1, dt * 14));
             this.updateAnimation(dt, moonlightActive);
             return { jumped, landed };
         }
@@ -158,7 +175,7 @@
 
             ctx.save();
             ctx.translate(cx, bottomY + hover);
-            ctx.scale(this.facing, 1);
+            ctx.scale(this.facing * this.scaleX, this.scaleY);
             ctx.rotate(lean);
 
             // Soft moonlight aura around wizard when active
