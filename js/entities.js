@@ -21,10 +21,21 @@
             this.respawnDelay = config.respawnDelay || 2.8;
             this.state = 'intact'; // 'intact' | 'shaking' | 'gone'
             this.timer = 0;
+
+            // Moving platform state
+            this.startX = config.x;
+            this.startY = config.y;
+            this.endX = config.endX !== undefined ? config.endX : config.x;
+            this.endY = config.endY !== undefined ? config.endY : config.y;
+            this.speed = config.speed || 70;
+            this.moveProgress = 0;
+            this.moveDir = 1;
+            this.dx = 0;
+            this.dy = 0;
         }
 
         isSolid(moonlightActive) {
-            if (this.type === 'solid') return true;
+            if (this.type === 'solid' || this.type === 'moving') return true;
             if (this.type === 'hidden') return moonlightActive;
             if (this.type === 'disappearing') return this.state !== 'gone';
             return true;
@@ -54,6 +65,24 @@
                         this.state = 'intact';
                     }
                 }
+            } else if (this.type === 'moving') {
+                const prevX = this.x;
+                const prevY = this.y;
+                const dist = Math.hypot(this.endX - this.startX, this.endY - this.startY);
+                if (dist >= 1) {
+                    this.moveProgress += (this.speed / dist) * this.moveDir * dt;
+                    if (this.moveProgress >= 1) {
+                        this.moveProgress = 1;
+                        this.moveDir = -1;
+                    } else if (this.moveProgress <= 0) {
+                        this.moveProgress = 0;
+                        this.moveDir = 1;
+                    }
+                    this.x = MoonWizard.UTILS.lerp(this.startX, this.endX, this.moveProgress);
+                    this.y = MoonWizard.UTILS.lerp(this.startY, this.endY, this.moveProgress);
+                }
+                this.dx = this.x - prevX;
+                this.dy = this.y - prevY;
             }
         }
 
@@ -283,6 +312,23 @@
 
             const cx = screenX + this.w * 0.5;
             const cy = this.y + this.h * 0.5 + Math.sin(elapsed * 5 + this.phase) * 3;
+
+            // Faint patrol path indicator
+            const sx1 = this.startX - cameraX + this.w * 0.5;
+            const sy1 = this.startY + this.h * 0.5;
+            const sx2 = this.endX - cameraX + this.w * 0.5;
+            const sy2 = this.endY + this.h * 0.5;
+            if (Math.hypot(sx2 - sx1, sy2 - sy1) > 4) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 79, 121, 0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.moveTo(sx1, sy1);
+                ctx.lineTo(sx2, sy2);
+                ctx.stroke();
+                ctx.restore();
+            }
 
             ctx.save();
             // Crimson-violet shadow aura

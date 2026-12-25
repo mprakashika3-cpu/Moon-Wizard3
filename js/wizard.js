@@ -24,6 +24,7 @@
             this.animTime = 0;
             this.scaleX = 1;
             this.scaleY = 1;
+            this.standingPlatform = null;
         }
 
         reset(x, y) {
@@ -39,10 +40,17 @@
             this.invulnTimer = 0;
             this.scaleX = 1;
             this.scaleY = 1;
+            this.standingPlatform = null;
         }
 
         updatePhysics(dt, moveDir, jumpPressed, platforms, worldWidth, moonlightActive, jumpHeld = true) {
             const cfg = MoonWizard.CONFIG;
+
+            // Carry wizard with moving platform if standing on one
+            if (this.grounded && this.standingPlatform) {
+                if (this.standingPlatform.dx) this.x += this.standingPlatform.dx;
+                if (this.standingPlatform.dy) this.y += this.standingPlatform.dy;
+            }
 
             this.applyHorizontalInput(dt, moveDir);
 
@@ -104,6 +112,7 @@
             // Vertical move & collision
             const wasGrounded = this.grounded;
             this.grounded = false;
+            this.standingPlatform = null;
             this.y += this.vy * dt;
 
             for (const p of platforms) {
@@ -113,6 +122,7 @@
                         this.y = p.y - this.h;
                         this.vy = 0;
                         this.grounded = true;
+                        this.standingPlatform = p;
                         if (p.triggerStep) p.triggerStep();
                     } else if (this.vy < 0) {
                         this.y = p.y + p.h;

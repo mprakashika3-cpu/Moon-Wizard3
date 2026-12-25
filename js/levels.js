@@ -110,7 +110,7 @@
                 { x: 1170, y: 470, w: 90, h: 22, type: 'solid', style: 'temple' },
                 // Convergence & final climb
                 { x: 1300, y: 440, w: 220, h: 26, type: 'solid', style: 'temple' },
-                { x: 1580, y: 385, w: 115, h: 22, type: 'hidden' },
+                { x: 1550, y: 385, endX: 1625, endY: 385, w: 115, h: 22, type: 'moving', style: 'temple', speed: 55 },
                 { x: 1755, y: 335, w: 115, h: 22, type: 'disappearing', crumbleDelay: 0.7 },
                 { x: 1930, y: 335, w: 115, h: 22, type: 'hidden' },
                 { x: 2100, y: 335, w: 220, h: 340, type: 'solid', style: 'temple' }
