@@ -279,7 +279,7 @@
                 <section class="menu-card modal-card" role="dialog" aria-label="Level Complete">
                     <div class="menu-emblem">✦ TRIAL COMPLETE ✦</div>
                     <h2 class="modal-title">${levelData.name} Cleared!</h2>
-                    <p class="menu-subtitle">The Astral Portal resonates with your lunar mastery.</p>
+                    <p class="menu-subtitle">The Astral Portal resonates with your lunar mastery.${summary.perfectCrystals ? ' <strong style="color: #ffd86b;">★ All Crystals Collected! (+250)</strong>' : ''}</p>
 
                     <div class="modal-stats">
                         <div class="stat-box"><span>Time</span><strong>${MoonWizard.UTILS.formatTime(summary.elapsed)}</strong></div>

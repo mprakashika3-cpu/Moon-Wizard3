@@ -20,6 +20,8 @@
         MAX_LIVES: 3,
         MAX_ENERGY: 100,
         CRYSTAL_SCORE: 150,
+        CRYSTAL_COMBO_WINDOW: 4.5,
+        PERFECT_CRYSTAL_BONUS: 250,
         LEVEL_CLEAR_BONUS: 500,
         STORAGE_KEY: 'moon_wizard_save_v1'
     };

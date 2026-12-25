@@ -38,6 +38,8 @@
             this.activeRespawn = null;
             this.portal = null;
             this.crystalsCollected = 0;
+            this.crystalStreak = 0;
+            this.crystalComboTimer = 0;
             this.lives = MoonWizard.CONFIG.MAX_LIVES;
             this.levelScore = 0;
             this.totalRunScore = 0;
@@ -95,6 +97,8 @@
             this.platforms = levelData.platforms.map((cfg) => new MoonWizard.Platform(cfg));
             this.crystals = (levelData.crystals || []).map((cfg) => new MoonWizard.Crystal(cfg));
             this.crystalsCollected = 0;
+            this.crystalStreak = 0;
+            this.crystalComboTimer = 0;
             this.lives = MoonWizard.CONFIG.MAX_LIVES;
             this.levelScore = 0;
             this.levelTimer = 0;
@@ -217,7 +221,9 @@
             if (!this.currentLevel) return;
             const timeBonus = Math.max(0, Math.round(300 - this.levelTimer * 3));
             const lifeBonus = this.lives * 100;
-            const levelTotal = this.levelScore + MoonWizard.CONFIG.LEVEL_CLEAR_BONUS + timeBonus + lifeBonus;
+            const perfectCrystals = this.crystals.length > 0 && this.crystalsCollected === this.crystals.length;
+            const crystalBonus = perfectCrystals ? MoonWizard.CONFIG.PERFECT_CRYSTAL_BONUS : 0;
+            const levelTotal = this.levelScore + MoonWizard.CONFIG.LEVEL_CLEAR_BONUS + timeBonus + lifeBonus + crystalBonus;
             this.totalRunScore += levelTotal;
 
             const prevBest = this.saveData.levelScores[this.currentLevel.id] || 0;
@@ -237,6 +243,7 @@
                 elapsed: this.levelTimer,
                 crystals: this.crystalsCollected,
                 totalCrystals: this.crystals.length,
+                perfectCrystals,
                 levelTotal,
                 totalRunScore: this.totalRunScore
             };
@@ -387,15 +394,25 @@
                 }
 
                 // Collect magical crystals
+                if (this.crystalComboTimer > 0) {
+                    this.crystalComboTimer = Math.max(0, this.crystalComboTimer - dt);
+                    if (this.crystalComboTimer === 0) {
+                        this.crystalStreak = 0;
+                    }
+                }
                 for (const c of this.crystals) {
                     if (c.checkCollect(this.wizard)) {
                         this.crystalsCollected += 1;
-                        this.levelScore += MoonWizard.CONFIG.CRYSTAL_SCORE;
+                        this.crystalStreak = this.crystalComboTimer > 0 ? Math.min(3, this.crystalStreak + 1) : 1;
+                        this.crystalComboTimer = MoonWizard.CONFIG.CRYSTAL_COMBO_WINDOW;
+                        const gained = MoonWizard.CONFIG.CRYSTAL_SCORE * this.crystalStreak;
+                        this.levelScore += gained;
                         if (MoonWizard.audio) MoonWizard.audio.playCrystal();
                         if (this.moonlight) this.moonlight.restore(25);
                         if (this.particles) {
                             this.particles.emitBurst(c.x, c.y, '#ffd86b', 16, 150, 0.55);
-                            this.particles.emitText(c.x, c.y - 14, `+${MoonWizard.CONFIG.CRYSTAL_SCORE}`, '#ffd86b');
+                            const label = this.crystalStreak > 1 ? `STREAK x${this.crystalStreak} +${gained}` : `+${gained}`;
+                            this.particles.emitText(c.x, c.y - 14, label, '#ffd86b');
                         }
                     }
                 }
