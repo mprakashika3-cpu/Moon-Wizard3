@@ -50,21 +50,47 @@
         }
 
         loadSaveData() {
-            const fallback = { unlockedLevel: 1, bestTotalScore: 0, levelScores: {}, levelStars: {}, levelBestTimes: {} };
+            const fallback = {
+                unlockedLevel: 1,
+                bestTotalScore: 0,
+                levelScores: {},
+                levelStars: {},
+                levelBestTimes: {},
+                settings: { volume: 1, showTutorials: true }
+            };
             try {
                 const raw = global.localStorage.getItem(MoonWizard.CONFIG.STORAGE_KEY);
                 if (!raw) return fallback;
                 const parsed = JSON.parse(raw);
-                return {
+                const settings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {};
+                const loaded = {
                     unlockedLevel: MoonWizard.UTILS.clamp(Number(parsed.unlockedLevel) || 1, 1, 6),
                     bestTotalScore: Number(parsed.bestTotalScore) || 0,
                     levelScores: parsed.levelScores && typeof parsed.levelScores === 'object' ? parsed.levelScores : {},
                     levelStars: parsed.levelStars && typeof parsed.levelStars === 'object' ? parsed.levelStars : {},
-                    levelBestTimes: parsed.levelBestTimes && typeof parsed.levelBestTimes === 'object' ? parsed.levelBestTimes : {}
+                    levelBestTimes: parsed.levelBestTimes && typeof parsed.levelBestTimes === 'object' ? parsed.levelBestTimes : {},
+                    settings: {
+                        volume: settings.volume !== undefined ? MoonWizard.UTILS.clamp(Number(settings.volume), 0, 1) : 1,
+                        showTutorials: settings.showTutorials !== undefined ? Boolean(settings.showTutorials) : true
+                    }
                 };
+                if (MoonWizard.audio) MoonWizard.audio.setVolume(loaded.settings.volume);
+                return loaded;
             } catch (_) {
                 return fallback;
             }
+        }
+
+        resetProgress() {
+            this.saveData = {
+                unlockedLevel: 1,
+                bestTotalScore: 0,
+                levelScores: {},
+                levelStars: {},
+                levelBestTimes: {},
+                settings: this.saveData.settings || { volume: 1, showTutorials: true }
+            };
+            this.persistSaveData();
         }
 
         persistSaveData() {
@@ -492,9 +518,12 @@
 
                 // Tutorial banner update
                 if (this.ui && this.ui.hudTutorial && this.ui.hudTutorialText) {
-                    const tut = (this.currentLevel.tutorials || []).find(
-                        (t) => this.wizard.x >= t.minX && this.wizard.x <= t.maxX
-                    );
+                    const showTuts = !this.saveData.settings || this.saveData.settings.showTutorials !== false;
+                    const tut = showTuts
+                        ? (this.currentLevel.tutorials || []).find(
+                              (t) => this.wizard.x >= t.minX && this.wizard.x <= t.maxX
+                          )
+                        : null;
                     if (tut) {
                         this.ui.hudTutorial.classList.remove('hidden');
                         this.ui.hudTutorialText.textContent = tut.text;

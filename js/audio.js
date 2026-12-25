@@ -10,6 +10,11 @@
         constructor() {
             this.ctx = null;
             this.muted = false;
+            this.volume = 1.0;
+        }
+
+        setVolume(val) {
+            this.volume = Math.max(0, Math.min(1, Number(val)));
         }
 
         ensureContext() {
@@ -42,7 +47,8 @@
             if (endFreq !== null) {
                 osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
             }
-            gain.gain.setValueAtTime(volume, start);
+            const scaledVol = Math.max(0.001, volume * this.volume);
+            gain.gain.setValueAtTime(scaledVol, start);
             gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
 
             osc.connect(gain);

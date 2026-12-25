@@ -49,10 +49,10 @@ Press **`E`** to channel or extinguish **Moonlight** from the wizard's staff:
 
 ## Features & Technical Architecture
 
-- **HTML5 Canvas Rendering:** Custom parallax moonlit skies, twinkling stars, drifting nebulae, enchanted forest & ancient temple silhouettes, original animated wizard character, glowing rune platforms, particle bursts, and screen shake.
-- **Responsive Physics & Loop:** Clamped delta-time `requestAnimationFrame` loop, axis-separated AABB collision resolution, coyote time, and jump buffering.
-- **HUD & Progression:** Level indicator, score counter, timer, moonlight energy bar & state badge, lives counter, crystal counter, pause menu, game over modal, level complete summary, final victory celebration, and `localStorage` save persistence.
-- **Procedural Web Audio:** Built-in synthesized sound effects with a mute toggle (`🔊`/`🔇`) and zero external asset dependencies.
+- **HTML5 Canvas Rendering:** Custom parallax moonlit skies, shooting stars, moonbeam lighting, drifting nebulae, enchanted forest & ancient temple silhouettes, original animated wizard character with squash-and-stretch physics, glowing rune platforms, particle trails, and screen shake.
+- **Responsive Physics & Loop:** Clamped delta-time `requestAnimationFrame` loop, variable jump height, moving platform carry physics, axis-separated AABB collision resolution, coyote time, and jump buffering.
+- **HUD & Progression:** Level indicator, score counter with crystal streak combos, timer, moonlight energy bar with low-energy warning & state badge, lives counter, crystal counter, 1–3 Lunar Star ratings, best time records, pause menu, settings modal, game over modal, level complete summary, final victory celebration, and `localStorage` save persistence.
+- **Procedural Web Audio & Touch Support:** Built-in synthesized sound effects with volume control and mute toggle (`🔊`/`🔇`), plus responsive on-screen touch controls for mobile and tablet devices.
 
 ### Project Structure
 

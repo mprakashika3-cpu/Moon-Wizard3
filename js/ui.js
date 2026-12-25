@@ -138,6 +138,7 @@
                         </button>
                         <button id="btn-new-quest" class="btn-secondary" type="button">Start From Level 1</button>
                         <button id="btn-level-select" class="btn-secondary" type="button">Select Level</button>
+                        <button id="btn-settings" class="btn-ghost" type="button">⚙ Settings</button>
                     </div>
 
                     <div class="menu-guide">
@@ -155,6 +156,7 @@
             const startBtn = document.getElementById('btn-start-game');
             const newBtn = document.getElementById('btn-new-quest');
             const selectBtn = document.getElementById('btn-level-select');
+            const settingsBtn = document.getElementById('btn-settings');
 
             if (startBtn) {
                 startBtn.addEventListener('click', () => {
@@ -174,6 +176,74 @@
                     this.showLevelSelect(saveData);
                 });
             }
+            if (settingsBtn) {
+                settingsBtn.addEventListener('click', () => {
+                    if (MoonWizard.audio) MoonWizard.audio.playClick();
+                    this.showSettingsModal(saveData);
+                });
+            }
+        }
+
+        showSettingsModal(saveData) {
+            const settings = (saveData && saveData.settings) || { volume: 1, showTutorials: true };
+            const volPct = Math.round((settings.volume ?? 1) * 100);
+            let confirmReset = false;
+
+            this.renderOverlay(`
+                <section class="menu-card modal-card" role="dialog" aria-label="Game Settings">
+                    <div class="overlay-header">
+                        <h2>Arcane Settings</h2>
+                        <button id="btn-settings-back" class="btn-ghost" type="button">← Back</button>
+                    </div>
+                    <div class="settings-list">
+                        <label class="setting-row">
+                            <span>SFX Volume (<strong id="settings-vol-label">${volPct}%</strong>)</span>
+                            <input id="input-sfx-volume" type="range" min="0" max="100" value="${volPct}" />
+                        </label>
+                        <label class="setting-row">
+                            <span>Show Tutorial Hints</span>
+                            <input id="input-show-tutorials" type="checkbox" ${settings.showTutorials !== false ? 'checked' : ''} />
+                        </label>
+                    </div>
+                    <div class="menu-actions" style="margin-top: 18px;">
+                        <button id="btn-reset-progress" class="btn-secondary" type="button">Reset Saved Progress</button>
+                    </div>
+                </section>
+            `);
+
+            document.getElementById('btn-settings-back')?.addEventListener('click', () => {
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.showMainMenu(this.game.saveData);
+            });
+
+            const volInput = document.getElementById('input-sfx-volume');
+            const volLabel = document.getElementById('settings-vol-label');
+            volInput?.addEventListener('input', (e) => {
+                const v = Number(e.target.value) / 100;
+                if (volLabel) volLabel.textContent = `${e.target.value}%`;
+                this.game.saveData.settings = this.game.saveData.settings || {};
+                this.game.saveData.settings.volume = v;
+                if (MoonWizard.audio) MoonWizard.audio.setVolume(v);
+                this.game.persistSaveData();
+            });
+
+            document.getElementById('input-show-tutorials')?.addEventListener('change', (e) => {
+                this.game.saveData.settings = this.game.saveData.settings || {};
+                this.game.saveData.settings.showTutorials = Boolean(e.target.checked);
+                this.game.persistSaveData();
+            });
+
+            const resetBtn = document.getElementById('btn-reset-progress');
+            resetBtn?.addEventListener('click', () => {
+                if (!confirmReset) {
+                    confirmReset = true;
+                    resetBtn.textContent = 'Click Again to Confirm Reset';
+                    return;
+                }
+                if (MoonWizard.audio) MoonWizard.audio.playClick();
+                this.game.resetProgress();
+                this.showMainMenu(this.game.saveData);
+            });
         }
 
         showLevelSelect(saveData) {
