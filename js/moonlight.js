@@ -115,6 +115,20 @@
                 ctx.beginPath();
                 ctx.arc(wx, wy, 190, 0, Math.PI * 2);
                 ctx.fill();
+
+                // Directional staff illumination arc
+                const dir = wizard.facing || 1;
+                const staffX = wx + dir * 13;
+                const staffY = wizard.y + 4;
+                const cone = ctx.createRadialGradient(staffX, staffY, 6, staffX + dir * 65, staffY + 18, 125);
+                cone.addColorStop(0, 'rgba(157, 245, 255, 0.22)');
+                cone.addColorStop(1, 'rgba(109, 230, 255, 0)');
+                ctx.fillStyle = cone;
+                ctx.beginPath();
+                ctx.moveTo(staffX, staffY);
+                ctx.arc(staffX, staffY, 130, dir > 0 ? -0.42 : Math.PI - 0.42, dir > 0 ? 0.55 : Math.PI + 0.55);
+                ctx.closePath();
+                ctx.fill();
                 ctx.restore();
             }
         }

@@ -243,6 +243,17 @@ body {
     transition: width 0.08s linear;
 }
 
+.energy-fill.low-energy {
+    background: linear-gradient(90deg, #ff4f79 0%, #ffd86b 100%);
+    box-shadow: 0 0 12px rgba(255, 79, 121, 0.85);
+    animation: lowEnergyPulse 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes lowEnergyPulse {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+}
+
 .hud-quick-actions {
     align-self: flex-end;
     display: flex;

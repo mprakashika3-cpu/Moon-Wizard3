@@ -70,6 +70,8 @@
             if (this.hudEnergyFill) {
                 this.hudEnergyFill.style.width = `${pct}%`;
                 this.hudEnergyFill.style.opacity = pct < 15 ? '0.6' : '1';
+                const isLow = moonlight.mode !== 'unlimited' && pct < 25;
+                this.hudEnergyFill.classList.toggle('low-energy', isLow);
             }
             if (this.hudMoonState) {
                 if (moonlight.suppressedByEclipse) {
