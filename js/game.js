@@ -446,6 +446,9 @@
                 // Lunar Guardian (Level 6)
                 if (this.guardian) {
                     const gEvents = this.guardian.update(dt, this.wizard, this.elapsed);
+                    if (gEvents.firedBolt && MoonWizard.audio) {
+                        MoonWizard.audio.playGuardianFire();
+                    }
                     if (gEvents.sealBroken) {
                         this.levelScore += 250;
                         if (MoonWizard.audio) MoonWizard.audio.playCrystal();

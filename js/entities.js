@@ -595,6 +595,7 @@
             this.bolts = [];
             this.fireTimer = 2.0;
             this.fireInterval = config.fireInterval || 2.5;
+            this.chargeGlow = 0;
             this.defeated = false;
             this.defeatAnim = 0;
         }
@@ -630,10 +631,14 @@
             }
 
             // Fire shadow crescent bolts when wizard is near arena
+            let firedBolt = false;
             if (!this.defeated && wizard.x > this.homeX - 450) {
                 this.fireTimer -= dt;
+                this.chargeGlow = this.fireTimer < 0.55 ? 1 - this.fireTimer / 0.55 : 0;
                 if (this.fireTimer <= 0) {
                     this.fireTimer = this.fireInterval;
+                    this.chargeGlow = 0;
+                    firedBolt = true;
                     const dx = wizard.x + wizard.w * 0.5 - this.x;
                     const dy = wizard.y + wizard.h * 0.5 - this.y;
                     const len = Math.max(1, Math.hypot(dx, dy));
@@ -669,7 +674,7 @@
                 }
             }
 
-            return { sealBroken, guardianDefeated, hitPlayer };
+            return { sealBroken, guardianDefeated, hitPlayer, firedBolt };
         }
 
         render(ctx, cameraX, elapsed, portal) {
@@ -694,6 +699,15 @@
                 ctx.beginPath();
                 ctx.arc(sx, sy, 11, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.stroke();
+
+                // Seal resonance pulse ring
+                const ringR = 14 + ((elapsed * 18 + s.x) % 14);
+                ctx.globalAlpha = Math.max(0, 1 - (ringR - 14) / 14) * 0.55;
+                ctx.strokeStyle = '#ff85a6';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
             }
@@ -784,6 +798,15 @@
             ctx.beginPath();
             ctx.arc(0, -4, 4.5, 0, Math.PI * 2);
             ctx.fill();
+
+            // Charge telegraph ring before firing bolt
+            if (this.chargeGlow > 0.05) {
+                ctx.strokeStyle = `rgba(255, 110, 150, ${0.4 + this.chargeGlow * 0.6})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, -4, 14 + (1 - this.chargeGlow) * 18, 0, Math.PI * 2);
+                ctx.stroke();
+            }
 
             ctx.restore();
         }

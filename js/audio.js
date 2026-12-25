@@ -87,6 +87,10 @@
             this.playTone(190, 0.22, 'sawtooth', 0.11, 75);
         }
 
+        playGuardianFire() {
+            this.playTone(320, 0.18, 'sawtooth', 0.06, 150);
+        }
+
         playLevelComplete() {
             const notes = [523, 659, 784, 1046];
             notes.forEach((n, idx) => this.playTone(n, 0.22, 'triangle', 0.1, null, idx * 0.09));
