@@ -482,6 +482,14 @@
                     if (events && (events.jumped || events.landed)) {
                         this.particles.emitStepDust(this.wizard.x + this.wizard.w * 0.5, this.wizard.y + this.wizard.h);
                     }
+                    if (moonOn && (Math.abs(this.wizard.vx) > 40 || !this.wizard.grounded) && Math.random() < 0.45) {
+                        const staffX = this.wizard.x + this.wizard.w * 0.5 + this.wizard.facing * 14;
+                        const staffY = this.wizard.y + 6;
+                        this.particles.emitStaffSparkle(staffX, staffY);
+                    }
+                    if (this.wizard.grounded && Math.abs(this.wizard.vx) > 180 && Math.random() < 0.22) {
+                        this.particles.emitStepDust(this.wizard.x + this.wizard.w * 0.5, this.wizard.y + this.wizard.h);
+                    }
                     this.particles.update(dt);
                 }
                 if (this.ui) {

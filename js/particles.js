@@ -81,6 +81,20 @@
             }
         }
 
+        emitStaffSparkle(x, y) {
+            this.particles.push({
+                x: x + (Math.random() - 0.5) * 6,
+                y: y + (Math.random() - 0.5) * 6,
+                vx: (Math.random() - 0.5) * 28,
+                vy: -10 - Math.random() * 24,
+                life: 0.42,
+                maxLife: 0.42,
+                r: 1.6 + Math.random() * 1.6,
+                color: Math.random() > 0.4 ? '#6de6ff' : '#ffd86b',
+                gravity: -8
+            });
+        }
+
         update(dt) {
             for (let i = this.particles.length - 1; i >= 0; i--) {
                 const p = this.particles[i];
