@@ -26,6 +26,44 @@
             global.addEventListener('keydown', this._onKeyDown);
             global.addEventListener('keyup', this._onKeyUp);
             global.addEventListener('blur', this._onBlur);
+
+            this.bindTouchControls();
+        }
+
+        bindTouchControls() {
+            const bindings = [
+                ['btn-touch-left', 'ArrowLeft'],
+                ['btn-touch-right', 'ArrowRight'],
+                ['btn-touch-jump', 'Space'],
+                ['btn-touch-moon', 'KeyE']
+            ];
+            for (const [id, code] of bindings) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                const down = (e) => {
+                    e.preventDefault();
+                    this.setVirtualKey(code, true);
+                };
+                const up = (e) => {
+                    e.preventDefault();
+                    this.setVirtualKey(code, false);
+                };
+                el.addEventListener('pointerdown', down);
+                el.addEventListener('pointerup', up);
+                el.addEventListener('pointercancel', up);
+                el.addEventListener('pointerleave', up);
+            }
+        }
+
+        setVirtualKey(code, isDown) {
+            if (isDown) {
+                if (!this.held.has(code)) {
+                    this.pressedThisFrame.add(code);
+                }
+                this.held.add(code);
+            } else {
+                this.held.delete(code);
+            }
         }
 
         handleKeyDown(e) {
